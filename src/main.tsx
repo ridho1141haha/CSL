@@ -10,6 +10,7 @@ import { useCombat } from './stores/combatStore';
 import { useDialogue } from './stores/dialogueStore';
 import { useStory } from './stores/storyStore';
 import { usePlayer } from './stores/playerStore';
+import { useSettings } from './stores/settingsStore';
 import { input } from './game/input';
 import { playerPos, enemyPos, camState } from './game/runtime';
 import { camForwardAngle } from './game/systems/facing';
@@ -35,11 +36,14 @@ if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__csl = 
     useCombat.getState().start(id);
     useGame.getState().setMode('COMBAT');
   },
-  // face the combat enemy — what walking toward them does; lets headless
-  // QA land light attacks without a camera-relative walk dance.
+  // Rotate the actual first-person camera toward the enemy for attack QA.
   faceEnemy: () => {
     if (!enemyPos.active) return;
-    playerPos.facing = Math.atan2(enemyPos.x - playerPos.x, enemyPos.z - playerPos.z);
+    const facing = Math.atan2(enemyPos.x - playerPos.x, enemyPos.z - playerPos.z);
+    const targetYaw = facing + Math.PI;
+    const delta = Math.atan2(Math.sin(targetYaw - camState.yaw), Math.cos(targetYaw - camState.yaw));
+    const sensitivity = useSettings.getState().sensitivity;
+    input.touch.look.dx -= delta / (0.0042 * sensitivity);
   },
   // real teleport path (store → Player teleport effect, same as 'teleport'
   // story effect) — QA uses it to reach open ground away from spawn NPCs.

@@ -83,7 +83,8 @@ export function cullDecision(
 }
 
 // Camera azimuth shared for camera-relative movement & NPC facing.
-export const camState = { yaw: 0, shake: 0 };
+// Keep the initial runtime heading aligned with CameraRig's first-person yaw.
+export const camState = { yaw: Math.PI, shake: 0 };
 
 // NPC positions (updated by ScheduledNpc) for interaction checks.
 export const npcPositions: Record<string, { x: number; z: number }> = {};

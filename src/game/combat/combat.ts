@@ -8,7 +8,7 @@ import { useDialogue } from '../../stores/dialogueStore';
 import { useStats } from '../../stores/statsStore';
 import { audio } from '../audio';
 import { playerPos, enemyPos, requestShake, camState } from '../runtime';
-import { approachFacing, camForwardAngle, COMBAT_TURN_RATE } from '../systems/facing';
+import { camForwardAngle } from '../systems/facing';
 import { makeAnim, type FigureAnim } from '../npc/Character';
 import { ENCOUNTERS } from '../../data/quests';
 
@@ -130,6 +130,9 @@ export function combatTick(
 
   const player = usePlayer.getState();
   const game = useGame.getState();
+  // Combat is first-person: attacks and blocks always follow the current view,
+  // regardless of whether the player is moving or which way they strafe.
+  playerPos.facing = camForwardAngle(camYaw());
 
   // ---------------- player ----------------
   let moveX = 0;
@@ -228,21 +231,8 @@ export function combatTick(
         moveX = (fX * iz + rX * ix) * speed;
         moveZ = (fZ * iz + rZ * ix) * speed;
         playerAnim.current.speed = speed;
-        // v0.20.1 First-Person combat fix: aim follows crosshair (camera forward),
-        // so backpedaling (S) or strafing (A/D) while looking at the enemy still
-        // connects punches and keeps block facing the threat.
-        playerPos.facing = camForwardAngle(yaw);
       } else {
         playerAnim.current.speed = 0;
-        // v0.16.1: combat IDLE squares up to the ENEMY, not the camera. First
-        // attempt made idle follow the camera and qa-walk's standing light
-        // attack started whiffing: the hit cone below reads playerPos.facing,
-        // so a body turned toward the camera-forward while the enemy stood
-        // elsewhere = swing through air. Brawler rule instead: stand still →
-        // face the threat (the orbit rig keeps the enemy on screen anyway, so
-        // this matches the camera ~always in practice). Safe branch — no
-        // active attack/dodge/stagger here.
-        playerPos.facing = approachFacing(playerPos.facing, Math.atan2(dx, dz), dt, COMBAT_TURN_RATE);
       }
       if (input.leftPressed && player.focus >= 0) {
         playerCombat.attack = { t: 0, dur: 0, heavy: false, hitDone: false };
@@ -280,10 +270,6 @@ export function combatTick(
       }
     } else {
       playerAnim.current.speed = 0;
-      // v0.16.1: while blocking, square up to the enemy too — the block cone
-      // needs playerPos.facing toward the threat; camera-follow here would
-      // drop the guard the moment the player looks away.
-      playerPos.facing = approachFacing(playerPos.facing, Math.atan2(dx, dz), dt, COMBAT_TURN_RATE);
     }
   }
 
@@ -380,6 +366,7 @@ export function combatTick(
       if (st.t > 0.42) {
         st.state = 'strike';
         st.t = 0;
+        st.hitDone = false;
       }
       break;
     case 'strike': {
@@ -480,6 +467,10 @@ function onEnemyHit(hpAfter: number, heavy: boolean) {
   if (hpAfter <= 0) {
     // handled by store advancing to next enemy or victory
   } else {
+    // Light attacks can damage an enemy, but cannot cancel an attack already
+    // committed to windup/strike/recovery. Heavy attacks can still interrupt.
+    const committed = st.state === 'windup' || st.state === 'strike' || st.state === 'recover';
+    if (committed && !heavy) return;
     st.state = 'hurt';
     st.t = 0;
     if (heavy && Math.random() < 0.35) {

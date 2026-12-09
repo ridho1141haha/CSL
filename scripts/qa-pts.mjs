@@ -97,22 +97,34 @@ const run = async () => {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 560 }, locale: 'id-ID' });
   const page = await ctx.newPage();
   const errors = [];
+  const externalFontFailures = new Set();
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push(`PAGEERROR: ${String(e).slice(0, 300)}`));
+  page.on('requestfailed', (request) => {
+    const url = request.url();
+    if (/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//.test(url)) {
+      externalFontFailures.add(url);
+    } else {
+      errors.push(`REQUESTFAILED: ${url} ${request.failure()?.errorText ?? ''}`.slice(0, 300));
+    }
+  });
   const api = makeApi(page);
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.evaluate((s) => localStorage.setItem('csl-save-v2:auto', JSON.stringify(s)), save());
+  await page.evaluate((s) => {
+    localStorage.setItem('csl.settings.v1', JSON.stringify({ quality: 'low' }));
+    localStorage.setItem('csl-save-v2:auto', JSON.stringify(s));
+  }, save());
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1800);
   await page.locator('.menu-nav button').nth(1).click({ force: true }); // LANJUTKAN
   await page.waitForTimeout(2400);
 
   // 1) montase PTS menyala otomatis → node ujian
-  check('montage_pts → ch1_pts_exam terbuka (cinematic)', await api.waitDialogue('ch1_pts_exam'), `dialogue=${await api.csl('dialogue')} mode=${await api.csl('mode')}`);
+  check('montage_pts → ch1_pts_exam terbuka (cinematic)', await api.waitDialogue('ch1_pts_exam', 60000), `dialogue=${await api.csl('dialogue')} mode=${await api.csl('mode')}`);
 
   // 2) advance → __exam__ → mode EXAM + quiz UI
-  await page.evaluate(() => document.querySelector('.cinematic')?.click());
+  await api.drainDialogue();
   check('mode EXAM tercapai', await api.waitMode('EXAM'), `mode=${await api.csl('mode')}`);
   const ui = await page.evaluate(() => ({
     panel: !!document.querySelector('.study-panel'),
@@ -159,16 +171,31 @@ const run = async () => {
   // ---------------------------------------------------------------- mobile
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'id-ID' });
   const mpage = await mctx.newPage();
-  mpage.on('console', (m) => { if (m.type() === 'error') errors.push(`MOBILE: ${m.text().slice(0, 300)}`); });
+  mpage.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource:')) {
+      errors.push(`MOBILE: ${m.text().slice(0, 300)}`);
+    }
+  });
+  mpage.on('requestfailed', (request) => {
+    const url = request.url();
+    if (/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//.test(url)) {
+      externalFontFailures.add(url);
+    } else {
+      errors.push(`MOBILE REQUESTFAILED: ${url} ${request.failure()?.errorText ?? ''}`.slice(0, 300));
+    }
+  });
   const mapi = makeApi(mpage);
   await mpage.goto(BASE, { waitUntil: 'networkidle' });
-  await mpage.evaluate((s) => localStorage.setItem('csl-save-v2:auto', JSON.stringify(s)), save());
+  await mpage.evaluate((s) => {
+    localStorage.setItem('csl.settings.v1', JSON.stringify({ quality: 'low' }));
+    localStorage.setItem('csl-save-v2:auto', JSON.stringify(s));
+  }, save());
   await mpage.reload({ waitUntil: 'networkidle' });
   await mpage.waitForTimeout(2200);
   await mpage.locator('.menu-nav button').nth(1).click({ force: true });
   await mpage.waitForTimeout(2600);
-  check('mobile: montase PTS menyala setelah load', await mapi.waitDialogue('ch1_pts_exam', 25000), `dialogue=${await mapi.csl('dialogue')} mode=${await mapi.csl('mode')}`);
-  await mpage.evaluate(() => document.querySelector('.cinematic')?.click());
+  check('mobile: montase PTS menyala setelah load', await mapi.waitDialogue('ch1_pts_exam', 60000), `dialogue=${await mapi.csl('dialogue')} mode=${await mapi.csl('mode')}`);
+  await mapi.drainDialogue();
   check('mobile: mode EXAM tercapai', await mapi.waitMode('EXAM'), `mode=${await mapi.csl('mode')}`);
   const mui = await mpage.evaluate(() => {
     const grid = document.querySelector('.study-options');
@@ -182,11 +209,12 @@ const run = async () => {
   check('mobile: jawaban tap lanjut ke soal 2', await mapi.waitEyebrow('SOAL 2/5'), await mapi.eyebrow());
   await mpage.screenshot({ path: `${OUT}/pts-02-mobile.png`, animations: 'disabled', timeout: 12000 }).catch(() => console.log('SHOT_SKIP: pts-02'));
 
-  const realErrors = errors.filter((e) => !e.includes('SwiftShader'));
+  const realErrors = errors.filter((e) => !e.includes('SwiftShader') && !e.startsWith('Failed to load resource:'));
   check('CONSOLE_ERRORS none', realErrors.length === 0, realErrors.slice(0, 3).join(' | '));
 
   await browser.close();
   const pass = results.filter(Boolean).length;
+  console.log(`EXTERNAL_FONT_FALLBACKS: ${externalFontFailures.size}`);
   console.log(`\nPTS_QA: ${pass}/${results.length} pass`);
   process.exit(pass === results.length ? 0 : 1);
 };

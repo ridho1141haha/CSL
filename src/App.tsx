@@ -554,7 +554,8 @@ function FPViewModel() {
     const t = clock.elapsedTime;
     if (propRef.current && kind) {
       const g = propRef.current;
-      tmp.current.set(0.33, -0.3 + Math.sin(t * 1.6) * 0.007, -0.55)
+      const propY = kind === 'map' ? -0.06 : -0.3;
+      tmp.current.set(0.33, propY + Math.sin(t * 1.6) * 0.007, -0.55)
         .applyQuaternion(camera.quaternion)
         .add(camera.position);
       g.position.copy(tmp.current);

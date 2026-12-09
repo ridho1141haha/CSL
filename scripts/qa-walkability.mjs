@@ -92,6 +92,19 @@ check('control: inti lorong sisi x=+2 tetap solid (z 18.5)', !!h, h ? `hit @${h.
 h = await ray(5.2, 1.2, 3.0, 1, 0, 0, 4);
 check('staging bab 2: area aktor timur shaft bebas', !h, h ? JSON.stringify(h) : 'clear');
 
+// ---- Gedung B Lantai 2 & field props: lantai harus menopang, tribune/gawang menahan
+h = await ray(34, 5, -11, 0, -1, 0, 3);
+check('Gedung B lantai 2 punya collider pijakan', !!h && Math.abs(h.dist - 1.47) < 0.15, h ? `hit @${h.dist}m` : 'NO HIT');
+
+h = await ray(-41, 1, 15, -1, 0, 0, 3);
+check('tribun lapangan menahan pemain', !!h, h ? `hit @${h.dist}m` : 'NO HIT');
+
+h = await ray(-33, 1, 4, 0, 0, 1, 3);
+check('jaring gawang utara menahan pemain', !!h, h ? `hit @${h.dist}m` : 'NO HIT');
+
+h = await ray(-33, 1, 26, 0, 0, -1, 3);
+check('jaring gawang selatan menahan pemain', !!h, h ? `hit @${h.dist}m` : 'NO HIT');
+
 console.log(`\nCONSOLE_ERRORS: ${errs.length ? '\n' + errs.join('\n') : 'none'}`);
 const failed = results.filter((r) => !r.ok);
 console.log(`SUMMARY: ${results.length - failed.length}/${results.length} checks passed`);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { approachFacing, camForwardAngle, IDLE_TURN_RATE, COMBAT_TURN_RATE } from '../game/systems/facing';
+import { approachFacing, camForwardAngle, dampFacing, IDLE_TURN_RATE, COMBAT_TURN_RATE } from '../game/systems/facing';
 
 // v0.16.1 — "arah hadap karakter mengikuti kamera". The idle facing target
 // must use the EXACT same mapping as locomotion (facing = atan2(dirX, dirZ),
@@ -77,5 +77,21 @@ describe('approachFacing', () => {
     const target = 2.4;
     for (let i = 0; i < 200; i++) f = approachFacing(f, target, 1 / 60, 9);
     expect(f).toBeCloseTo(target, 12);
+  });
+});
+
+describe('dampFacing', () => {
+  it('uses the shortest arc across the ±π wrap', () => {
+    const next = dampFacing(3.0, -3.0, 0.1);
+    expect(next).toBeGreaterThan(3.0);
+    expect(Math.abs(wrap(-3.0 - next))).toBeLessThan(Math.abs(wrap(-3.0 - 3.0)));
+  });
+
+  it('has equivalent smoothing at different frame rates', () => {
+    let at30 = 0;
+    let at60 = 0;
+    for (let i = 0; i < 30; i++) at30 = dampFacing(at30, 1.2, 1 / 30);
+    for (let i = 0; i < 60; i++) at60 = dampFacing(at60, 1.2, 1 / 60);
+    expect(at30).toBeCloseTo(at60, 12);
   });
 });
