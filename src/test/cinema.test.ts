@@ -88,6 +88,10 @@ describe('staged cast expansion (konvensi id = CinematicActors)', () => {
     expect(cast.get('gang')!.pos).toBeDefined();
   });
 
+  it('mengikutsertakan Pak Budi pada adegan kelas', () => {
+    expect(storyCastSpots('ch1_pts_exam').get('budi')?.pos).toEqual([-14.3, 9]);
+  });
+
   it('node tanpa cast → map kosong (bukan error)', () => {
     expect(storyCastSpots('n1_1').size).toBe(0);
     expect(storyCastSpots('node_tak_ada').size).toBe(0);
@@ -117,7 +121,7 @@ describe('stagedEntityPosition — sumber data staging, bukan registry live', ()
     // ch2 memang men-stage gang di tangga → spot DATA tangga, bukan hantu kantin
     expect(stagedEntityPosition('ch2_intro_4', 'gang')).toEqual({ x: 6.3, z: 1.6 });
     // n2 (perpustakaan) men-stage siti dari data — bukan jadwal kantin
-    expect(stagedEntityPosition('n2_2', 'siti')).toEqual({ x: 30.0, z: 19.2 });
+    expect(stagedEntityPosition('n2_2', 'siti')).toEqual({ x: 30.0, z: 20.0 });
   });
 });
 

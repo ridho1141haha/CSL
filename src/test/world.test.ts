@@ -108,6 +108,23 @@ describe('world v2 — camera poses', () => {
       expect(CAMERA_POSES[poseKey], `pose ${poseKey} for ${node}`).toBeDefined();
     }
   });
+
+  it('frames library dialogue along the clear aisle and keeps alley shots in the alley', () => {
+    for (const key of ['library_wide', 'library_shelf', 'library_close', 'library_pull']) {
+      expect(CAMERA_POSES[key].pos[2], key).toBe(20);
+      expect(CAMERA_POSES[key].look[2], key).toBe(20);
+    }
+    expect(CAMERA_POSES.alley_wide.pos[2]).toBeGreaterThan(-25.3);
+    expect(CAMERA_POSES.alley_wide.pos[2]).toBeLessThan(-12);
+  });
+
+  it('places Pak Budi in the classroom during class periods', () => {
+    const budi = NPCS.find((npc) => npc.id === 'budi')!;
+    for (const period of ['arrive', 'class', 'class2', 'class3'] as const) {
+      const [x, z] = budi.schedule[period]!;
+      expect(zoneAt(x, z)?.id).toBe('classroom');
+    }
+  });
 });
 
 describe('world v2 — scene transitions in the story graph', () => {

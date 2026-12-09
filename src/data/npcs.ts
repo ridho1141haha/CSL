@@ -101,12 +101,12 @@ export const NPCS: NpcDef[] = [
     pants: '#1f2937',
     hair: { color: '#3a3a3a', style: 'buzz' },
     schedule: {
-      arrive: [9, 8.5],
-      class: [9, 8.5],
+      arrive: [-14.3, 9],
+      class: [-14.3, 9],
       break: [9, 17.5],
-      class2: [9, 8.5],
+      class2: [-14.3, 9],
       lunch: [28, 5],
-      class3: [9, 8.5],
+      class3: [-14.3, 9],
       after: [9, 8.5],
     },
     dialogueRoot: 'npc_budi',
@@ -119,13 +119,13 @@ export const NPC_BY_ID: Record<string, NpcDef> = Object.fromEntries(NPCS.map((n)
 
 // Ambient students: [x, z] patrol waypoints per period are simplified to a
 // home point + wander radius to keep per-frame cost near zero.
-export const AMBIENT_STUDENTS: { pos: [number, number]; wander: number; color: string }[] = [
+export const AMBIENT_STUDENTS: { pos: [number, number]; wander: number; color: string; outfitTint?: string }[] = [
   { pos: [12, 38], wander: 3, color: '#64748b' },
   { pos: [18, 32], wander: 3.5, color: '#7c6f64' },
   { pos: [-4, 33], wander: 3, color: '#5b6b7a' },
   { pos: [-6, 17.5], wander: 2.5, color: '#6b7280' },   // corridor
   { pos: [4, 24.5], wander: 2.5, color: '#94a3b8' },    // hall
-  { pos: [27, 9], wander: 2, color: '#64748b' },        // canteen interior
+  { pos: [27, 9], wander: 2, color: '#64748b', outfitTint: '#d6a564' }, // canteen interior
   { pos: [-28, 10], wander: 6, color: '#64748b' },      // field
   { pos: [33, 32], wander: 3, color: '#57534e' },       // parking
   { pos: [9, 49], wander: 2.5, color: '#6b7280' },      // street

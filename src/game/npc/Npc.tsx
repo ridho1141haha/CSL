@@ -26,7 +26,7 @@ function figureHideR(): number {
 // v0.16.0: no longer "non-collidable" — each student registers its live
 // position into crowdPositions (consumed by the player collision system)
 // and steps AROUND the player instead of walking through them.
-function Student({ home, wander, color, seed }: { home: [number, number]; wander: number; color: string; seed: number }) {
+function Student({ home, wander, color, seed, outfitTint }: { home: [number, number]; wander: number; color: string; seed: number; outfitTint?: string }) {
   const group = useRef<THREE.Group>(null);
   const anim = useRef(makeAnim());
   const t = useRef(seed * 7.3);
@@ -85,7 +85,7 @@ function Student({ home, wander, color, seed }: { home: [number, number]; wander
     <group ref={group} position={[home[0], 0.03, home[1]]} scale={0.96}>
       {/* v0.14.4: trim — ambient wanderers never get a close-up; on weak boot
           profiles drop their micro-detail meshes (buttons/catchlights/hem) */}
-      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} modelId={seed % 2 === 0 ? 'npc_female' : 'npc_male'} />
+      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} outfitTint={outfitTint} modelId={seed % 2 === 0 ? 'npc_female' : 'npc_male'} />
     </group>
   );
 }
@@ -127,7 +127,7 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
         <ScheduledNpc key={def.id} id={def.id} />
       ))}
       {ambient.map((s, i) => (
-        <Student key={i} home={s.pos} wander={s.wander} color={s.color} seed={i + 1} />
+        <Student key={i} home={s.pos} wander={s.wander} color={s.color} seed={i + 1} outfitTint={s.outfitTint} />
       ))}
     </>
   );
