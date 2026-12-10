@@ -200,4 +200,14 @@ describe('saveGame / loadGame — full roundtrip', () => {
     mem.set('csl-save-v2:3', '{not json');
     expect(loadGame('3')).toBe('Data save tidak valid.');
   });
+
+  it('falls back to campus when a save contains an unknown scene', () => {
+    saveGame('3');
+    const raw = JSON.parse(mem.get('csl-save-v2:3')!);
+    raw.scene = 'unknown';
+    mem.set('csl-save-v2:3', JSON.stringify(raw));
+
+    expect(loadGame('3')).toBe('');
+    expect(useGame.getState().scene).toBe('campus');
+  });
 });

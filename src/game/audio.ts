@@ -9,6 +9,8 @@ class AudioEngine {
   private ctx: AudioContext | null = null;
   private buses: Record<string, GainNode> = {};
   private ambientNodes: AudioNode[] = [];
+  private fanNodes: AudioNode[] = [];
+  private fanSources: AudioScheduledSourceNode[] = [];
   private unlocked = false;
 
   private ensure(): boolean {
@@ -196,6 +198,52 @@ class AudioEngine {
     this.ambientNodes = [src, lfo];
   }
 
+  startFanAmbient(): boolean {
+    if (this.fanNodes.length) return true;
+    if (!this.unlocked || !this.ensure()) return false;
+    const ctx = this.ctx!;
+    const bus = this.buses.ambient;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 520;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.value = 0.12;
+    noise.connect(filter).connect(noiseGain).connect(bus);
+
+    const motor = ctx.createOscillator();
+    motor.type = 'sine';
+    motor.frequency.value = 58;
+    const motorGain = ctx.createGain();
+    motorGain.gain.value = 0.025;
+    motor.connect(motorGain).connect(bus);
+
+    noise.start();
+    motor.start();
+    this.fanNodes = [noise, filter, noiseGain, motor, motorGain];
+    this.fanSources = [noise, motor];
+    return true;
+  }
+
+  stopFanAmbient() {
+    for (const source of this.fanSources) {
+      try {
+        source.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    this.fanNodes.forEach((node) => node.disconnect());
+    this.fanSources = [];
+    this.fanNodes = [];
+  }
+
   stopAmbient() {
     for (const n of this.ambientNodes) {
       try {
@@ -205,6 +253,7 @@ class AudioEngine {
       }
     }
     this.ambientNodes = [];
+    this.stopFanAmbient();
   }
 
   contextForMusic(): AudioContext | null {

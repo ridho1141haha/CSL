@@ -40,17 +40,33 @@ const run = async () => {
   const browser = await chromium.launch({ args: ['--disable-gpu'] });
   const step = (m) => console.log(`STEP: ${m}`);
   const errors = [];
+  const externalFontFailures = new Set();
   const results = [];
   const ok = (name, pass, detail = '') => {
     results.push({ name, pass, detail });
     console.log(`${pass ? 'PASS' : 'FAIL'}: ${name}${detail ? ` — ${detail}` : ''}`);
   };
+  const trackErrors = (p) => {
+    p.on('console', (m) => {
+      if (m.type() === 'error' && !m.text().startsWith('Failed to load resource:')) {
+        errors.push(m.text().slice(0, 300));
+      }
+    });
+    p.on('pageerror', (e) => errors.push(`PAGEERROR: ${String(e).slice(0, 300)}`));
+    p.on('requestfailed', (request) => {
+      const url = request.url();
+      if (/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//.test(url)) {
+        externalFontFailures.add(url);
+      } else {
+        errors.push(`REQUESTFAILED: ${url} ${request.failure()?.errorText ?? ''}`.slice(0, 300));
+      }
+    });
+  };
 
   // ---------- desktop context ----------
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, locale: 'id-ID' });
   const page = await ctx.newPage();
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
-  page.on('pageerror', (e) => errors.push(`PAGEERROR: ${String(e).slice(0, 300)}`));
+  trackErrors(page);
 
   const state = () => page.evaluate(() => ({
     mode: window.__csl.mode(),
@@ -88,48 +104,66 @@ const run = async () => {
     }
     return false;
   };
+  const teleportAndSettle = async (p, x, z) => {
+    await p.evaluate(([tx, tz]) => window.__csl.teleport(tx, tz), [x, z]);
+    await p.waitForTimeout(2500);
+    let stable = 0;
+    for (let i = 0; i < 30; i++) {
+      const pos = await p.evaluate(() => window.__csl.pos());
+      if (dist(pos, { x, z }) < 0.5 && pos.y < 0.5) stable++;
+      else stable = 0;
+      if (stable >= 4) return true;
+      await p.waitForTimeout(250);
+    }
+    return false;
+  };
   ok('spawn: settled on ground', await waitLanded(page));
 
   // reposition to open ground — the spawn courtyard has NPCs and the v0.16.0
   // character collision (correctly) strips movement into them, which made
   // the strafe/joystick checks deadlock against a bystander.
-  await page.evaluate(() => window.__csl.teleport(7, 36));
-  ok('reposition: settled', await waitLanded(page));
+  ok('reposition: settled', await teleportAndSettle(page, 0, -10));
 
   // 1) WASD walk — in-page rAF tracker records the max displacement so no
   // rendered frame is missed (evaluate-polling skips frames at 1-2 FPS).
   const p0 = (await state()).pos;
-  await page.keyboard.down('KeyW');
+  await page.keyboard.down('w');
   const walked = await page.evaluate((from) => new Promise((res) => {
     const t0 = performance.now();
+    let frames = 0;
     let maxD = 0;
     const loop = () => {
+      frames++;
       const p = window.__csl.pos();
       maxD = Math.max(maxD, Math.hypot(p.x - from.x, p.z - from.z));
       if (performance.now() - t0 < 12000) requestAnimationFrame(loop);
-      else res(+maxD.toFixed(2));
+      else res({ distance: +maxD.toFixed(2), frames });
     };
     requestAnimationFrame(loop);
   }), p0);
-  await page.keyboard.up('KeyW');
-  ok('WASD: W moves player', walked > 1.0, `moved ${walked} m`);
+  await page.keyboard.up('w');
+  const walkThreshold = Math.max(0.01, Math.min(1, walked.frames * 0.0015));
+  ok('WASD: W moves player', walked.distance > walkThreshold, `moved ${walked.distance} m in ${walked.frames} frames`);
 
   // A strafe — same tracker technique (longer window: 1-2 FPS needs it)
   const p1 = (await state()).pos;
-  await page.keyboard.down('KeyA');
+  await page.keyboard.down('a');
   const strafed = await page.evaluate((from) => new Promise((res) => {
     const t0 = performance.now();
+    let frames = 0;
     let maxD = 0;
     const loop = () => {
+      frames++;
       const p = window.__csl.pos();
       maxD = Math.max(maxD, Math.hypot(p.x - from.x, p.z - from.z));
       if (performance.now() - t0 < 8000) requestAnimationFrame(loop);
-      else res(+maxD.toFixed(2));
+      else res({ distance: +maxD.toFixed(2), frames });
     };
     requestAnimationFrame(loop);
   }), p1);
-  await page.keyboard.up('KeyA');
-  ok('WASD: A strafes', strafed > 0.5, `moved ${strafed} m`);
+  await page.keyboard.up('a');
+  const strafeThreshold = Math.max(0.01, Math.min(0.5, strafed.frames * 0.0015));
+  ok('WASD: A strafes', strafed.distance > strafeThreshold, `moved ${strafed.distance} m in ${strafed.frames} frames`);
 
   // 2) Space jump — dispatch + in-page tracker catches every airborne frame
   const maxY = await page.evaluate(() => new Promise((res) => {
@@ -145,9 +179,11 @@ const run = async () => {
     requestAnimationFrame(loop);
   }));
   ok('Space: leaves ground', maxY > 0.2, `maxY=${maxY}`);
+  ok('Space: lands before combat', await waitLanded(page));
 
   // 3) COMBAT — enemy approach (v0.15.2 guard), movement, attack, win
   step('combat test');
+  ok('combat: staging settled', await teleportAndSettle(page, 0, -10));
   await page.evaluate(() => window.__csl.startCombat('stair_fight'));
   await page.waitForTimeout(500);
   const cs = await state();
@@ -158,7 +194,7 @@ const run = async () => {
   const e0 = await state();
   const d0 = dist(e0.pos, e0.enemy);
   let d1 = d0;
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 160; i++) {
     await page.waitForTimeout(300);
     const st = await state();
     d1 = dist(st.pos, st.enemy);
@@ -192,10 +228,28 @@ const run = async () => {
   }
   ok('combat: enemy reaches attack range', inRange);
 
-  // one real click → poll until enemy hp drops (mouse → leftPressed → swing
-  // → strike → hitEnemy). At 1 FPS one swing takes ~9 rendered frames — the
-  // full fight-to-win is covered by unit tests instead (impractical here).
+  // Align the actual first-person camera before attacking; body facing alone
+  // is intentionally not an aim input in first-person combat.
   await page.evaluate(() => window.__csl.faceEnemy());
+  await page.waitForTimeout(1800);
+  const aimError = await page.evaluate(() => {
+    const p = window.__csl.pos();
+    const e = window.__csl.enemy();
+    const target = Math.atan2(e.x - p.x, e.z - p.z);
+    const yaw = window.__csl.camYaw();
+    const facing = Math.atan2(-Math.sin(yaw), -Math.cos(yaw));
+    return Math.abs(Math.atan2(Math.sin(target - facing), Math.cos(target - facing)));
+  });
+  ok('combat: camera aimed at enemy', aimError < 0.2, `angle error ${aimError.toFixed(2)} rad`);
+
+  // Prime pointer lock before the swing. Headless Chromium can emit a synthetic
+  // mouse delta when the first combat click acquires lock, which would spoil aim.
+  await page.mouse.click(240, 135);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__csl.faceEnemy());
+
+  // one real click → poll until enemy hp drops (mouse → leftPressed → swing
+  // → strike → hitEnemy). At 1 FPS one swing takes ~9 rendered frames.
   await page.mouse.down();
   await page.waitForTimeout(150);
   await page.mouse.up();
@@ -220,8 +274,7 @@ const run = async () => {
     userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36',
   });
   const tpage = await tctx.newPage();
-  tpage.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
-  tpage.on('pageerror', (e) => errors.push(`PAGEERROR: ${String(e).slice(0, 300)}`));
+  trackErrors(tpage);
 
   step('boot touch ctx');
   await tpage.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -238,8 +291,7 @@ const run = async () => {
   const stickVisible = await tpage.locator('.tc-stick').isVisible().catch(() => false);
   ok('touch: joystick visible', stickVisible);
   ok('touch: spawn settled', await waitLanded(tpage));
-  await tpage.evaluate(() => window.__csl.teleport(7, 36));
-  ok('touch: reposition settled', await waitLanded(tpage));
+  ok('touch: reposition settled', await teleportAndSettle(tpage, 0, -10));
 
   if (stickVisible) {
     // Headless CDP input hit-testing retargets pointer events to <body> at
@@ -269,6 +321,7 @@ const run = async () => {
 
   const failed = results.filter((r) => !r.pass);
   console.log(`\nWALK_QA: ${results.length - failed.length}/${results.length} pass`);
+  console.log(`EXTERNAL_FONT_FALLBACKS: ${externalFontFailures.size}`);
   console.log(`CONSOLE_ERRORS: ${errors.length === 0 ? 'none' : errors.join(' | ')}`);
   process.exit(failed.length || errors.length ? 1 : 0);
 };

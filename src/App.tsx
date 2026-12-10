@@ -21,10 +21,10 @@ import { loadGame } from './game/loadFlow';
 import { mobile } from './game/mobile';
 import { perfState, PREWARM, enemyPos, playerPos } from './game/runtime';
 import { GraphicsManager, CullingManager, WorldReadyProbe } from './game/perf';
-import { OPENING_ROOT, OPENING_ACTORS, SCENE_ACTORS, type StorySpot } from './data/chapters';
+import { OPENING_ROOT } from './data/chapters';
 import { PLAYER_SPAWN } from './data/world';
 import { StoryPropFX } from './game/story/StoryProps';
-import { applyPlayerStaging } from './game/story/staging';
+import { applyPlayerStaging, storyCastSpots } from './game/story/staging';
 import type { StoryPlacement } from './game/npc/Npc';
 
 import { World } from './game/world/World';
@@ -485,43 +485,32 @@ function StoryPlayerStaging() {
   return null;
 }
 
-// Cinematic actor placement. v0.7.0: satu schema Spot { pos, face } untuk
-// OPENING_ACTORS (alur lambat "Minggu Pertama") dan SCENE_ACTORS (bab 2 tangga,
-// montage netral, graduasi). Semua koordinat kampus/interior (data/chapters.ts).
-// v0.12.0: Spot juga membawa sit/crouch/hold — dipakai Figure untuk pose
-// duduk/jongkok dan prop cerita di tangan.
+// Cinematic actors use the same staged-cast expansion as camera targeting.
 function CinematicActors() {
   const nodeId = useDialogue((s) => s.nodeId);
   const placements = useMemo(() => {
-    const list: StoryPlacement[] = [];
-    if (!nodeId) return list;
-    const cast = OPENING_ACTORS[nodeId] ?? SCENE_ACTORS[nodeId];
-    if (cast) {
-      const push = (base: string, i: number, spot: StorySpot, color: string) => {
-        list.push({
-          id: i === 0 ? base : `${base}${i}`,
-          x: spot.pos[0],
-          z: spot.pos[1],
-          color,
-          faceTo: spot.face,
-          sit: spot.sit,
-          crouch: spot.crouch,
-          hold: spot.hold,
-        });
+    if (!nodeId) return [];
+    return [...storyCastSpots(nodeId)].map(([id, spot]): StoryPlacement => {
+      let color = '#7f1d1d';
+      if (id === 'aris') color = '#3b82f6';
+      else if (id === 'siti') color = '#10b981';
+      else if (id === 'bimo') color = '#ef4444';
+      else if (id === 'budi') color = '#0ea5e9';
+      else if (id === 'gang' || id.startsWith('gang')) {
+        const index = id === 'gang' ? 0 : Number(id.slice('gang'.length));
+        color = index % 2 ? '#44403c' : '#57534e';
+      }
+      return {
+        id,
+        x: spot.pos[0],
+        z: spot.pos[1],
+        color,
+        faceTo: spot.face,
+        sit: spot.sit,
+        crouch: spot.crouch,
+        hold: spot.hold,
       };
-      // base id 'gang*' → placedActor('gang') menemukannya untuk shot ORANG
-      // GENG (ch2 & montage netral); opening sendiri tidak punya node BULLY.
-      cast.bullies?.forEach((s, i) => push('gang', i, s, i % 2 ? '#44403c' : '#57534e'));
-      if (cast.aris) push('aris', 0, cast.aris, '#3b82f6');
-      if (cast.siti) push('siti', 0, cast.siti, '#10b981');
-      if (cast.bimo) push('bimo', 0, cast.bimo, '#ef4444');
-      cast.followers?.forEach((s, i) => push('follower', i, s, '#7f1d1d'));
-      return list;
-    }
-    // v0.14.1: staging rooftop ch3 + montase resistance ch4_res kini hidup di
-    // SCENE_ACTORS (chapters.ts) — satu sumber data untuk aktor + validasi
-    // camera shot; hardcode lama dihapus karena sudah tercakup data.
-    return list;
+    });
   }, [nodeId]);
 
   return <StoryActors placements={placements} />;
@@ -554,7 +543,8 @@ function FPViewModel() {
     const t = clock.elapsedTime;
     if (propRef.current && kind) {
       const g = propRef.current;
-      tmp.current.set(0.33, -0.3 + Math.sin(t * 1.6) * 0.007, -0.55)
+      const propY = kind === 'map' ? -0.06 : -0.3;
+      tmp.current.set(0.33, propY + Math.sin(t * 1.6) * 0.007, -0.55)
         .applyQuaternion(camera.quaternion)
         .add(camera.position);
       g.position.copy(tmp.current);

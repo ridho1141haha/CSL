@@ -7,6 +7,7 @@ import { useSettings } from '../../stores/settingsStore';
 import { playerPos, npcPositions, crowdPositions, actorPositions } from '../runtime';
 import { mobile } from '../mobile';
 import { lowSpecProfile, qualityConfig } from '../quality';
+import { dampFacing } from '../systems/facing';
 import { Figure, makeAnim, BOOT_LOW } from './Character';
 import { NPCS, AMBIENT_STUDENTS, NPC_BY_ID } from '../../data/npcs';
 import { periodFor } from '../systems/time';
@@ -25,7 +26,7 @@ function figureHideR(): number {
 // v0.16.0: no longer "non-collidable" — each student registers its live
 // position into crowdPositions (consumed by the player collision system)
 // and steps AROUND the player instead of walking through them.
-function Student({ home, wander, color, seed }: { home: [number, number]; wander: number; color: string; seed: number }) {
+function Student({ home, wander, color, seed, outfitTint }: { home: [number, number]; wander: number; color: string; seed: number; outfitTint?: string }) {
   const group = useRef<THREE.Group>(null);
   const anim = useRef(makeAnim());
   const t = useRef(seed * 7.3);
@@ -68,7 +69,7 @@ function Student({ home, wander, color, seed }: { home: [number, number]; wander
       const sp = 0.9;
       g.position.x += (dx / d) * sp * dt;
       g.position.z += (dz / d) * sp * dt;
-      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, Math.atan2(dx, dz), 0.08);
+      g.rotation.y = dampFacing(g.rotation.y, Math.atan2(dx, dz), dt);
       anim.current.speed = sp;
     }
     // v0.17.0 perf: mutate the registry entry in place — a fresh {x,z} per
@@ -84,7 +85,7 @@ function Student({ home, wander, color, seed }: { home: [number, number]; wander
     <group ref={group} position={[home[0], 0.03, home[1]]} scale={0.96}>
       {/* v0.14.4: trim — ambient wanderers never get a close-up; on weak boot
           profiles drop their micro-detail meshes (buttons/catchlights/hem) */}
-      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} modelId={seed % 2 === 0 ? 'npc_female' : 'npc_male'} />
+      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} outfitTint={outfitTint} modelId={seed % 2 === 0 ? 'npc_female' : 'npc_male'} />
     </group>
   );
 }
@@ -126,7 +127,7 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
         <ScheduledNpc key={def.id} id={def.id} />
       ))}
       {ambient.map((s, i) => (
-        <Student key={i} home={s.pos} wander={s.wander} color={s.color} seed={i + 1} />
+        <Student key={i} home={s.pos} wander={s.wander} color={s.color} seed={i + 1} outfitTint={s.outfitTint} />
       ))}
     </>
   );
@@ -174,7 +175,7 @@ function ScheduledNpc({ id }: { id: string }) {
         const sp = 1.4;
         g.position.x += (dx / d) * sp * dt;
         g.position.z += (dz / d) * sp * dt;
-        g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, Math.atan2(dx, dz), 0.1);
+        g.rotation.y = dampFacing(g.rotation.y, Math.atan2(dx, dz), dt);
         anim.current.speed = sp;
         anim.current.sit = false; // berdiri selama berjalan
       } else {
@@ -183,17 +184,17 @@ function ScheduledNpc({ id }: { id: string }) {
         const sitting = !!def.sitAt?.includes(period);
         anim.current.sit = sitting;
         if (sitting && def.sitFace) {
-          g.rotation.y = THREE.MathUtils.lerp(
+          g.rotation.y = dampFacing(
             g.rotation.y,
             Math.atan2(def.sitFace[0] - g.position.x, def.sitFace[1] - g.position.z),
-            0.08,
+            dt,
           );
         } else {
           // face the player when nearby
           const pdx = playerPos.x - g.position.x;
           const pdz = playerPos.z - g.position.z;
           if (Math.hypot(pdx, pdz) < 3.5) {
-            g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, Math.atan2(pdx, pdz), 0.06);
+            g.rotation.y = dampFacing(g.rotation.y, Math.atan2(pdx, pdz), dt);
           }
         }
         anim.current.speed = 0;

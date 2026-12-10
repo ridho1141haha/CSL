@@ -12,6 +12,7 @@ import { useInventory } from '../stores/inventoryStore';
 import { STARTING_INVENTORY } from '../data/items';
 import { NPCS } from '../data/npcs';
 import { CHAPTERS } from '../data/chapters';
+import { SCENES } from '../data/world';
 import { ROUTES } from '../types';
 import type { ChapterId, Clock, NpcId, QuestState, Route, SceneId, StoryBeat, ZoneId } from '../types';
 
@@ -77,11 +78,12 @@ export function applySave(d: SaveV2) {
       d.quests.aris_incident = 'active';
     }
   }
+  const safeScene: SceneId = typeof d.scene === 'string' && Object.hasOwn(SCENES, d.scene) ? d.scene : 'campus';
   useGame.setState({
     phase: 'play',
     clock: { day: num(d.clock?.day, 0), minutes: num(d.clock?.minutes, 7 * 60 + 12) },
     visitedZones: Array.isArray(d.visitedZones) ? d.visitedZones : [],
-    scene: d.scene ?? 'campus',
+    scene: safeScene,
     ending: null,
     notifications: [],
     pendingChapter: null,

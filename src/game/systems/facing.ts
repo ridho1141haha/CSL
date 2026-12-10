@@ -47,3 +47,10 @@ export function approachFacing(
   if (Math.abs(d) <= step) return target;
   return current + Math.sign(d) * step;
 }
+
+/** Exponentially smooth a heading along the shortest arc, independent of frame rate. */
+export function dampFacing(current: number, target: number, dt: number, lambda = 8): number {
+  if (dt <= 0) return current;
+  const delta = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + delta * (1 - Math.exp(-lambda * dt));
+}

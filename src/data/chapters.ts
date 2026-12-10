@@ -440,7 +440,7 @@ const sitiHall: StorySpot = { pos: [-3.0, 23.5], face: [3, 26] };
 // v0.14.0: konfrontasi netral n2 pindah ke interior perpustakaan — sinkron
 // dengan pose kamera library_* (sebelumnya masih spot hall, tak pernah masuk
 // frame). Ren distage di sampingnya via REN_STAGING.
-const LIB_SITI: StorySpot = { pos: [30.0, 19.2], face: [29.2, 20.2] };
+const LIB_SITI: StorySpot = { pos: [30.0, 20.0], face: [32.5, 20.0] };
 const parkingLieutenants: StorySpot[] = [
   { pos: [33.2, 33.0], face: [30.5, 31.0] },
   { pos: [35.2, 34.6], face: [31.0, 32.0] },
@@ -471,8 +471,8 @@ const gradFollowers: StorySpot[] = [
 // v0.15.0 — bonding arc: Aris meja perpustakaan (memakai titik n2 Siti — spot
 // berdiri valid yang sudah di-frame kamera library_*) + kelas PTS (spot Budi
 // n4 lama). Budi & Aris saling menghadap; Ren distage via REN_STAGING.
-const LIB_ARIS: StorySpot = { pos: [30.0, 19.2], face: [29.0, 20.4] };
-const BUDI_CLASS: StorySpot = { pos: [-12.2, 11.6], face: [-8, 9] };
+const LIB_ARIS: StorySpot = { pos: [30.0, 20.0], face: [32.5, 20.0] };
+const BUDI_CLASS: StorySpot = { pos: [-14.3, 9.0], face: [-8, 9] };
 const ARIS_CLASS: StorySpot = { pos: [-4.0, 11.3], face: [-12.2, 11.6] };
 // v0.15.0 — rombongan secret battle (doc: 6-8 anggota; stage 4 — sisanya
 // lewat narasi supaya draw call tetap dijaga)
@@ -889,12 +889,12 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   // kamera stairs_wide memframing titik ini
   ch2_close: { pos: [4.8, 1.6], face: [6.6, 2.0] },
   // ---- v0.15.0: bonding arc (doc Ch3 perpustakaan + Ch4 PTS) ----
-  ch1_lib_1: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  ch1_lib_2: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  ch1_lib_3: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  ch1_lib_4: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  ch1_lib_5: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  ch1_lib_6: { pos: [29.0, 20.4], face: [30.0, 19.2] },
+  ch1_lib_1: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  ch1_lib_2: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  ch1_lib_3: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  ch1_lib_4: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  ch1_lib_5: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  ch1_lib_6: { pos: [32.0, 20.0], face: [30.0, 20.0] },
   ch1_pts_1: { pos: CLASS_REN, face: [-12.2, 11.6] },
   ch1_pts_exam: { pos: CLASS_REN, face: [-12.2, 11.6] },
   ch1_pts_2: { pos: CLASS_REN, face: [-12.2, 11.6] },
@@ -912,17 +912,17 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   // v0.14.0 FIX: konfrontasi Siti kini BENAR-BENAR di interior perpustakaan
   // (kamera library_* sudah dipotong ke sana sejak v0.8.0, tapi aktor Siti
   // masih memakai spot hall — sekarang sinkron + Ren distage).
-  n2_1: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_2: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_3: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_4: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_5: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_6: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_c3: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_7: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_8: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_7b: { pos: [29.0, 20.4], face: [30.0, 19.2] },
-  n2_8b: { pos: [29.0, 20.4], face: [30.0, 19.2] },
+  n2_1: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_2: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_3: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_4: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_5: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_6: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_c3: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_7: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_8: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_7b: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  n2_8b: { pos: [32.0, 20.0], face: [30.0, 20.0] },
   // v0.15.0: n3 = surat (kelas/Budi), n4 = Bimo (koridor), n5 = kelas
   n3_1: { pos: CLASS_REN, face: [-12.2, 11.6] },
   n3_2: { pos: CLASS_REN, face: [-12.2, 11.6] },

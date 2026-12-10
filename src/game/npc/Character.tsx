@@ -63,6 +63,7 @@ type Props = {
   skin?: string;
   pants?: string;
   skirt?: string;
+  outfitTint?: string;
   hair?: { color: string; style: 'short' | 'wave' | 'ponytail' | 'buzz' };
   trim?: boolean;
   modelId?: CharModelId;
@@ -339,8 +340,9 @@ export function Figure(props: Props) {
   const SH = !mobile.lowSpec;
   const activeClip = useRef<string | null>(null);
 
-  const { cloned, normScale, isVrm, vrm, legacy, faceMorph, mixer, actions } = useMemo(() => {
+  const { cloned, normScale, isVrm, vrm, legacy, faceMorph, mixer, actions, ownedMaterials } = useMemo(() => {
     const clone = cloneSkinned(scene);
+    const ownedMaterials: THREE.Material[] = [];
     let foundMorph: VrmFaceMorph | null = null;
     const bbox = new THREE.Box3();
 
@@ -351,12 +353,21 @@ export function Figure(props: Props) {
         m.receiveShadow = true;
         m.frustumCulled = false; // SkinnedMesh bounds can drift during animation
         const mats = Array.isArray(m.material) ? m.material : [m.material];
-        for (const rawMat of mats) {
-          const mat = rawMat as THREE.MeshStandardMaterial;
+        const mappedMats = mats.map((rawMat) => {
+          let mat = rawMat as THREE.MeshStandardMaterial;
+          if (props.outfitTint && /Tops/i.test(mat.name)) {
+            mat = mat.clone();
+            mat.color.multiply(new THREE.Color(props.outfitTint));
+            ownedMaterials.push(mat);
+          }
           if (mat && mat.map) {
             mat.map.colorSpace = THREE.SRGBColorSpace;
             mat.needsUpdate = true;
           }
+          return mat;
+        });
+        if (ownedMaterials.length && mappedMats.some((mat, i) => mat !== mats[i])) {
+          m.material = Array.isArray(m.material) ? mappedMats : mappedMats[0];
         }
         if (!foundMorph && m.morphTargetDictionary && m.morphTargetInfluences) {
           const mouthIdx =
@@ -449,15 +460,17 @@ export function Figure(props: Props) {
       faceMorph: foundMorph as VrmFaceMorph | null,
       mixer: animMixer,
       actions: actionMap,
+      ownedMaterials,
     };
-  }, [scene, animGltf, SH]);
+  }, [scene, animGltf, SH, props.outfitTint]);
 
   useEffect(() => {
     activeClip.current = null;
     return () => {
       mixer?.stopAllAction();
+      ownedMaterials.forEach((material) => material.dispose());
     };
-  }, [mixer]);
+  }, [mixer, ownedMaterials]);
 
   // Attach HoldProp to J_Bip_R_Hand (VRoid) or ForeArmR/ArmR (legacy)
   useEffect(() => {

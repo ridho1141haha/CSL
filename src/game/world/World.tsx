@@ -381,7 +381,7 @@ function CampusScene() {
   return (
     <>
       <fog attach="fog" args={['#b6c8d6', cfg.fogNear, cfg.fogFar]} />
-      <DayNightRig far={240} area={75} hemiGround="#4b5f45" turbidity={4.2} rayleigh={1.55} />
+      <DayNightRig far={240} area={60} hemiGround="#4b5f45" turbidity={4.2} rayleigh={1.55} />
       <CampusWorld />
       <ObjectiveWaypoint />
       <TimeFlow />

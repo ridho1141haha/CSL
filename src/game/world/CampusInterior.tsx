@@ -1,4 +1,9 @@
+import { useEffect, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
+import * as THREE from 'three';
+import { useGame } from '../../stores/gameStore';
+import { audio } from '../audio';
 import { SchoolSign, Cull } from './props';
 import { Pbr } from './pbr';
 
@@ -65,6 +70,86 @@ function LightPanel({ x, z, y = 3.12 }: { x: number; z: number; y?: number }) {
   );
 }
 
+function CeilingFan({ x, z }: { x: number; z: number }) {
+  const rotor = useRef<THREE.Group>(null);
+
+  useFrame((_, dt) => {
+    if (rotor.current) rotor.current.rotation.y += dt * 5;
+  });
+
+  return (
+    <group position={[x, 3.15, z]}>
+      <mesh position={[0, -0.12, 0]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.22, 8]} />
+        <meshStandardMaterial color="#52606d" metalness={0.55} roughness={0.45} />
+      </mesh>
+      <group ref={rotor} position={[0, -0.29, 0]}>
+        <mesh>
+          <cylinderGeometry args={[0.11, 0.13, 0.1, 12]} />
+          <meshStandardMaterial color="#52606d" metalness={0.55} roughness={0.45} />
+        </mesh>
+        {[0, 1, 2, 3].map((i) => (
+          <mesh key={i} position={[Math.sin((i * Math.PI) / 2) * 0.48, 0, Math.cos((i * Math.PI) / 2) * 0.48]} rotation={[0, (i * Math.PI) / 2, 0]}>
+            <boxGeometry args={[0.82, 0.035, 0.16]} />
+            <meshStandardMaterial color="#657482" metalness={0.4} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function ClassroomWindow({ x }: { x: number }) {
+  return (
+    <group position={[x, 1.95, 4.24]}>
+      <mesh>
+        <boxGeometry args={[2.15, 1.45, 0.08]} />
+        <meshStandardMaterial color="#9fc9d8" emissive="#6fa9bd" emissiveIntensity={0.22} roughness={0.3} metalness={0.15} />
+      </mesh>
+      <mesh position={[0, 0, 0.06]}>
+        <boxGeometry args={[2.32, 1.62, 0.08]} />
+        <meshStandardMaterial color="#e5e2d9" roughness={0.75} />
+      </mesh>
+      <mesh position={[0, 0, 0.11]}>
+        <boxGeometry args={[2.12, 1.42, 0.04]} />
+        <meshStandardMaterial color="#9fc9d8" emissive="#6fa9bd" emissiveIntensity={0.22} roughness={0.3} metalness={0.15} />
+      </mesh>
+      <mesh position={[0, 0, 0.14]}>
+        <boxGeometry args={[0.06, 1.38, 0.035]} />
+        <meshStandardMaterial color="#eee9dc" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0, 0.14]}>
+        <boxGeometry args={[2.06, 0.06, 0.035]} />
+        <meshStandardMaterial color="#eee9dc" roughness={0.7} />
+      </mesh>
+    </group>
+  );
+}
+
+function ClassroomFanAmbience() {
+  const playing = useRef(false);
+
+  useFrame(({ camera }) => {
+    const game = useGame.getState();
+    const inClassroom =
+      game.phase === 'play' &&
+      game.scene === 'campus' &&
+      camera.position.x > -16.5 &&
+      camera.position.x < -1.5 &&
+      camera.position.z > 3.5 &&
+      camera.position.z < 14.5;
+    if (inClassroom && !playing.current) {
+      playing.current = audio.startFanAmbient();
+    } else if (!inClassroom && playing.current) {
+      audio.stopFanAmbient();
+      playing.current = false;
+    }
+  });
+
+  useEffect(() => () => audio.stopFanAmbient(), []);
+  return null;
+}
+
 function Classroom() {
   // room x -16..-2, z 4..14; blackboard on west wall
   const desks: [number, number][] = [];
@@ -83,6 +168,9 @@ function Classroom() {
       </mesh>
       <LightPanel x={-9} z={7.2} />
       <LightPanel x={-9} z={11} />
+      <CeilingFan x={-9} z={9} />
+      <ClassroomFanAmbience />
+      {[-13, -9, -5].map((x) => <ClassroomWindow key={x} x={x} />)}
       {/* blackboard */}
       <mesh position={[-15.72, 1.55, 9]}>
         <boxGeometry args={[0.1, 1.3, 4.6]} />

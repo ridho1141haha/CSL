@@ -83,10 +83,10 @@ describe('enemy strike — satu ayunan satu hit (v0.15.1 regesi multi-hit)', () 
 
   it('block menangkis dengan chip damage sekali, block tetap aktif', () => {
     useCombat.getState().start('stair_fight');
+    camState.yaw = Math.PI; // first-person view points toward enemy at +z
     input.mouse.right = true;
     tick(1); // mulai block (biaya awal 1 fokus)
     forceStrike(1.5);
-    playerPos.facing = 0; // menghadap musuh (atan2(0,1.5)=0)
     tick(20);
     expect(usePlayer.getState().hp).toBe(100 - Math.max(1, Math.round(7 * 0.3)));
     expect(playerCombat.block).toBe(true);
@@ -178,7 +178,7 @@ describe('ekonomi Fokus (v0.15.1: regen + hit reward)', () => {
   it('pukulan light yang menghubungkan memberi +4 fokus dan damage 9', () => {
     useCombat.getState().start('stair_fight');
     enemyPos.z = 1.5;
-    playerPos.facing = 0; // menghadap musuh
+    camState.yaw = Math.PI; // POV menghadap musuh di +z
     usePlayer.getState().setFocus(30); // < 60 → tanpa bonus
     input.leftPressed = true;
     tick(20); // windup 0.1 dtk terlampaui di ~tick 7
@@ -191,7 +191,8 @@ describe('ekonomi Fokus (v0.15.1: regen + hit reward)', () => {
   it('heavy memotong 10 fokus di muka dan damage 19', () => {
     useCombat.getState().start('stair_fight');
     enemyPos.z = 1.5;
-    playerPos.facing = 0;
+    camState.yaw = Math.PI;
+    usePlayer.getState().setFocus(30);
     usePlayer.getState().setFocus(50);
     input.held.add('attack_heavy');
     tick(30); // windup 0.26 dtk terlampaui di ~tick 16
@@ -397,10 +398,8 @@ describe('player↔enemy collision (v0.16.0 anti-menumpuk)', () => {
   });
 });
 
-// v0.16.1 — "arah hadap mengikuti kamera": GAMEPLAY idle follows the camera,
-// but COMBAT idle/blok squares up to the ENEMY (hit/block cones read
-// playerPos.facing — a body turned elsewhere made standing swings whiff).
-describe('combat idle menghadap musuh (v0.16.1)', () => {
+// First-person combat aim is always camera-relative, including idle and block.
+describe('combat first-person aim', () => {
   beforeEach(resetWorld);
 
   function parkEnemy(x: number, z: number) {
@@ -411,23 +410,89 @@ describe('combat idle menghadap musuh (v0.16.1)', () => {
     enemyRuntime.state = { state: 'idle', t: 0, facing: 0, cooldown: 999, hitDone: false };
   }
 
-  it('diam di COMBAT: badan berputar menghadap musuh dari posisi membelakangi', () => {
+  it('diam di COMBAT: arah serangan mengikuti POV, bukan auto-aim ke musuh', () => {
     useCombat.getState().start('stair_fight');
     parkEnemy(2.2, 2.2); // arah atan2(2.2, 2.2) = π/4
-    playerPos.facing = Math.PI; // membelakangi musuh
-    tick(120); // 2 dtk @ 12 rad/s — jarak putar 3π/4 ≈ 2.36 rad
-    const want = Math.atan2(enemyPos.x - playerPos.x, enemyPos.z - playerPos.z);
-    expect(Math.abs(angleDiff(playerPos.facing, want))).toBeLessThan(0.08);
+    camState.yaw = Math.PI / 2; // POV menghadap -x
+    tick(1);
+    expect(angleDiff(playerPos.facing, -Math.PI / 2)).toBeCloseTo(0, 8);
   });
 
-  it('memblock: badan ikut menghadap musuh (block cone selalu siap)', () => {
+  it('memblock hanya berhasil saat POV mengarah ke musuh', () => {
     useCombat.getState().start('stair_fight');
+    camState.yaw = Math.PI; // POV menghadap +z
     input.mouse.right = true;
-    parkEnemy(-1.5, 1.5); // arah 3π/4
-    playerPos.facing = -Math.PI / 2;
-    tick(60); // 1 dtk — fokus cukup (biaya awal 1 + drain 12/s)
+    parkEnemy(0, 1.5);
+    tick(1);
+    forceStrike(1.5);
+    tick(20);
     expect(playerCombat.block).toBe(true);
-    const want = Math.atan2(enemyPos.x - playerPos.x, enemyPos.z - playerPos.z);
-    expect(Math.abs(angleDiff(playerPos.facing, want))).toBeLessThan(0.08);
+    expect(usePlayer.getState().hp).toBe(100 - Math.max(1, Math.round(7 * 0.3)));
+  });
+});
+
+describe('enemy attack cycles and hit-stun resistance', () => {
+  beforeEach(resetWorld);
+
+  it('resets hitDone when a second strike starts', () => {
+    useCombat.getState().start('stair_fight');
+    forceStrike(1.5);
+    tick(10);
+    expect(usePlayer.getState().hp).toBe(93);
+
+    enemyRuntime.state = {
+      state: 'windup',
+      t: 0.42,
+      facing: 0,
+      cooldown: 0,
+      hitDone: true,
+    };
+    tick(1);
+    expect(enemyRuntime.state.state).toBe('strike');
+    expect(enemyRuntime.state.hitDone).toBe(false);
+    tick(10);
+    expect(usePlayer.getState().hp).toBe(86);
+  });
+
+  it('light hits damage but do not cancel a committed enemy windup', () => {
+    useCombat.getState().start('stair_fight');
+    enemyPos.z = 1.5;
+    camState.yaw = Math.PI;
+    usePlayer.getState().setFocus(30);
+    const hpBefore = useCombat.getState().enemy()!.hp;
+    enemyRuntime.state = { state: 'windup', t: 0.2, facing: 0, cooldown: 0, hitDone: false };
+    playerCombat.attack = { t: 0.1, dur: 0, heavy: false, hitDone: false };
+    tick(1);
+
+    expect(useCombat.getState().enemy()!.hp).toBe(hpBefore - 9);
+    expect(enemyRuntime.state.state).toBe('windup');
+    expect(enemyRuntime.state.t).toBeGreaterThan(0.2);
+  });
+});
+
+describe('first-person attack aim', () => {
+  beforeEach(resetWorld);
+
+  it('standing attacks whiff when the enemy is behind the camera', () => {
+    useCombat.getState().start('stair_fight');
+    enemyPos.z = 1.5;
+    camState.yaw = 0; // POV looks toward -z, away from enemy
+    const hpBefore = useCombat.getState().enemy()!.hp;
+    usePlayer.getState().setFocus(30);
+    playerCombat.attack = { t: 0.1, dur: 0, heavy: false, hitDone: false };
+    tick(1);
+    expect(useCombat.getState().enemy()!.hp).toBe(hpBefore);
+  });
+
+  it('standing attacks connect when the camera aims at the enemy', () => {
+    useCombat.getState().start('stair_fight');
+    enemyPos.z = 1.5;
+    playerPos.facing = Math.PI; // deliberately stale; camera is authoritative
+    camState.yaw = Math.PI;
+    usePlayer.getState().setFocus(30);
+    const hpBefore = useCombat.getState().enemy()!.hp;
+    playerCombat.attack = { t: 0.1, dur: 0, heavy: false, hitDone: false };
+    tick(1);
+    expect(useCombat.getState().enemy()!.hp).toBe(hpBefore - 9);
   });
 });
