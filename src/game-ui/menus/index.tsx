@@ -537,6 +537,7 @@ export function SettingsPanel() {
 
 export function SaveLoadPanel() {
   const [tick, setTick] = useState(0);
+  const inGame = useGame((s) => s.phase) === 'play';
   void tick;
   return (
     <div className="saveload-panel">
@@ -547,9 +548,11 @@ export function SaveLoadPanel() {
             <strong>SLOT {slot.toUpperCase()}</strong>
             <span>{info.savedAt ? `BAB ${info.chapter} · ${new Date(info.savedAt).toLocaleString()}` : '— kosong —'}</span>
             <div className="slot-actions">
-              <button onClick={() => { saveGame(slot); setTick((t) => t + 1); }}>SIMPAN</button>
+              {/* review-fix: di menu utama tidak ada game aktif — SIMPAN di sini
+                  menulis state kosong/sisa sesi lama ke slot. */}
+              {inGame && <button onClick={() => { saveGame(slot); setTick((t) => t + 1); }}>SIMPAN</button>}
               <button disabled={!hasSave(slot)} onClick={() => { const err = loadGame(slot); if (err) useGame.getState().notify(err, 'warn'); setTick((t) => t + 1); }}>MUAT</button>
-              <button disabled={!hasSave(slot)} onClick={() => { deleteSave(slot); setTick((t) => t + 1); }}>HAPUS</button>
+              <button disabled={!hasSave(slot)} onClick={() => { if (!window.confirm(`Hapus save slot ${slot.toUpperCase()}?`)) return; deleteSave(slot); setTick((t) => t + 1); }}>HAPUS</button>
             </div>
           </div>
         );
@@ -607,6 +610,9 @@ export function StudyPanel() {
                     { k: 'stat', stat: 'academic', delta: r.academicDelta },
                     { k: 'stat', stat: 'focus', delta: r.focusDelta },
                     { k: 'flag', id: 'studied_once' },
+                    ...(useQuests.getState().quests.aris_notes === 'active'
+                      ? [{ k: 'flag' as const, id: 'studied_with_aris_notes' }]
+                      : []),
                     { k: 'quest', id: 'study_habit', state: 'completed' },
                     { k: 'time', minutes: 25 },
                     { k: 'notify', text: `Sesi belajar selesai: ${r.correct}/${r.total} benar. (Akademik +${r.academicDelta})` },

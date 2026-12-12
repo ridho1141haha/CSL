@@ -20,6 +20,13 @@ export function MainMenu({ onStart, onLoad }: { onStart: () => void; onLoad: () 
   const auto = hasSave('auto');
   const info = slotInfo('auto');
   const [credits, setCredits] = useState(false);
+  // review-fix: MULAI BARU langsung menimpa slot AUTO (startGame → saveGame)
+  // tanpa konfirmasi. Kalau ada progres, minta konfirmasi dulu.
+  const [confirmNew, setConfirmNew] = useState(false);
+  const requestNew = () => {
+    if (auto) setConfirmNew(true);
+    else onStart();
+  };
 
   useEffect(() => {
     const el = ref.current;
@@ -34,13 +41,17 @@ export function MainMenu({ onStart, onLoad }: { onStart: () => void; onLoad: () 
           btns[nextIdx]?.focus();
         }
       }
+      // review-fix: Enter di mana saja (fokus bukan di tombol) dulu langsung
+      // memanggil onStart → game baru + autosave tertimpa. Kini Enter hanya
+      // memfokuskan tombol menu pertama; aksi tetap lewat tombol.
       if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') {
-        onStart();
+        e.preventDefault();
+        (el.querySelector('.menu-nav button') as HTMLButtonElement | null)?.focus();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onStart]);
+  }, []);
 
   return (
     <div className="menu" ref={ref}>
@@ -58,7 +69,7 @@ export function MainMenu({ onStart, onLoad }: { onStart: () => void; onLoad: () 
           <h1>CHAOS SCHOOL <em>LIFE</em></h1>
           <div className="menu-sub">A NARRATIVE ACTION GAME <b>BY TEAM CHAOS</b></div>
           <nav className="menu-nav">
-            <button className="active" onClick={() => { audio.click(); onStart(); }}>
+            <button className="active" onClick={() => { audio.click(); requestNew(); }}>
               <strong>MULAI BARU</strong>
               <small>PROLOG // GERBANG SMA YUSON 06:45</small>
             </button>
@@ -103,6 +114,21 @@ export function MainMenu({ onStart, onLoad }: { onStart: () => void; onLoad: () 
         <span className="key">[ENTER]</span> PILIH
       </div>
       <div className="menu-version">BUILD 0.18.0 <span className="menu-input-note">KEYBOARD + MOUSE / SENTUH</span> <span>CHAOS SCHOOL LIFE © 2025</span></div>
+
+      {confirmNew && (
+        <div className="credits-overlay" onClick={() => setConfirmNew(false)}>
+          <div className="credits-panel panel-cut brackets" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="pc-head">MULAI BARU? <span className="right">SLOT AUTO</span></div>
+            <div className="credits-body">
+              <p className="credits-note">Progres di slot AUTO (BAB {info.chapter}) akan tertimpa. Slot 1–3 tidak berubah.</p>
+            </div>
+            <div className="ending-actions">
+              <button onClick={() => { audio.click(); setConfirmNew(false); }}>BATAL</button>
+              <button onClick={() => { audio.click(); setConfirmNew(false); onStart(); }}>MULAI BARU</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {credits && (
         <div className="credits-overlay" onClick={() => setCredits(false)}>

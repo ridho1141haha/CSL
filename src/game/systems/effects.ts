@@ -44,6 +44,9 @@ export function applyEffect(e: Effect) {
       else usePlayer.getState().damage(-e.delta);
       break;
     case 'quest':
+      // review-fix: quest yang sudah selesai tidak boleh kembali 'active'
+      // (mis. pilihan "belajar" Pak Budi me-reset study_habit → toast ganda).
+      if (e.state === 'active' && useQuests.getState().quests[e.id] === 'completed') break;
       useQuests.getState().setState(e.id, e.state);
       // v0.17.1: silent — story data that completes a quest mid-trigger keeps
       // its original notification UX instead of the standard toast.

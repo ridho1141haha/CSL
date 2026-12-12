@@ -12,6 +12,36 @@ export type Notification = { id: number; text: string; kind: NotificationKind };
 
 let notifSeq = 1;
 
+// review-fix: timer transisi scene dulu tidak pernah dibatalkan. Load game /
+// kembali ke menu / mulai baru di tengah fade membuat timer lama tetap jalan
+// (setScene + teleport ke scene tujuan lama) dan menimpa state baru.
+let sceneTimers: number[] = [];
+let pendingScene: { id: SceneId; spawn: [number, number] } | null = null;
+function clearSceneTimers() {
+  for (const t of sceneTimers) window.clearTimeout(t);
+  sceneTimers = [];
+  pendingScene = null;
+}
+function later(fn: () => void, ms: number) {
+  const id = window.setTimeout(() => {
+    sceneTimers = sceneTimers.filter((t) => t !== id);
+    fn();
+  }, ms);
+  sceneTimers.push(id);
+}
+
+/** Target transisi scene yang sedang berjalan (dipakai snapshot save: save di
+ *  tengah fade harus menyimpan scene TUJUAN, bukan scene lama). */
+export function getPendingScene() {
+  return pendingScene;
+}
+
+/** Batalkan transisi scene yang sedang berjalan (dipakai load/reset). */
+export function cancelSceneTransition() {
+  clearSceneTimers();
+  useGame.setState({ sceneLoading: false, fade: 'none' });
+}
+
 type Store = {
   phase: Phase;
   mode: GameMode;
@@ -95,12 +125,14 @@ export const useGame = create<Store>((set, get) => ({
       if (!spawn) return;
       g.setFade('out');
       set({ sceneLoading: true });
-      window.setTimeout(() => {
+      pendingScene = { id, spawn };
+      later(() => {
+        pendingScene = null;
         usePlayer.getState().setPos(spawn[0], spawn[1]);
         const st = get();
         // stale zone guard: zoneAt re-resolves next tick anyway
         st.setFade('in');
-        window.setTimeout(() => {
+        later(() => {
           get().setFade('none');
           set({ sceneLoading: false });
         }, 700);
@@ -109,22 +141,25 @@ export const useGame = create<Store>((set, get) => ({
     }
     g.setFade('out');
     set({ sceneLoading: true });
-    window.setTimeout(() => {
+    const sp = spawn ?? SCENES[id].spawn;
+    pendingScene = { id, spawn: [sp[0], sp[1]] };
+    later(() => {
+      pendingScene = null;
       const st = get();
       st.setScene(id);
       // stale zone ids from the previous scene must not leak into the new one
       st.setCurrentZone(null);
-      const sp = spawn ?? SCENES[id].spawn;
       usePlayer.getState().setPos(sp[0], sp[1]);
       st.notify(`Memasuki: ${SCENES[id].label}`, 'info');
       st.setFade('in');
-      window.setTimeout(() => {
+      later(() => {
         get().setFade('none');
         set({ sceneLoading: false });
       }, 700);
     }, 480);
   },
-  resetAll: () =>
+  resetAll: () => {
+    clearSceneTimers();
     set({
       phase: 'menu',
       mode: 'MAIN_MENU',
@@ -140,7 +175,8 @@ export const useGame = create<Store>((set, get) => ({
       error: '',
       interactTarget: null,
       pointerLocked: false,
-    }),
+    });
+  },
 }));
 
 export const getGame = () => useGame.getState();
