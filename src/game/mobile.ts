@@ -60,6 +60,8 @@ function sniffGpu(): GpuClass {
     if (!gl) return 'unknown';
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    // review-fix: lepaskan konteks probe — di HP jumlah konteks WebGL dibatasi.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
     // D3D/mac strings arrive like "ANGLE (AMD, AMD Radeon(TM) Graphics ...)"
     return classifyGpu(renderer);
   } catch {

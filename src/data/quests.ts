@@ -124,7 +124,10 @@ export const QUESTS: QuestDef[] = [
     chapter: 1,
     waypoint: 'classroom',
     // v0.17.0: completion rule moved from StoryDirector.tsx (hardcoded block).
-    completeWhen: { k: 'flag', id: 'studied_once' },
+    // review-fix: dulu 'studied_once' — kalau Ren sudah pernah belajar
+    // SEBELUM meminjam catatan, quest langsung selesai saat diterima. Flag ini
+    // hanya diset oleh sesi belajar yang selesai SAAT quest aktif.
+    completeWhen: { k: 'flag', id: 'studied_with_aris_notes' },
     onComplete: [
       { k: 'quest', id: 'aris_notes', state: 'completed' },
       { k: 'stat', stat: 'academic', delta: 3 },

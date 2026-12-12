@@ -196,9 +196,15 @@ export function TouchControls() {
             </button>
           </>
         )}
-        <button type="button" className="tc-pause" onPointerDown={() => { audio.click(); setMode('PAUSE'); }} aria-label="Jeda">
-          II
-        </button>
+        {/* review-fix: pause hanya di GAMEPLAY — sebelumnya tombol ini bisa
+            ditekan saat DIALOGUE/CINEMATIC/COMBAT (z-index di atas overlay
+            dialog), lalu LANJUTKAN memaksa GAMEPLAY + autosave → softlock
+            cerita/duel yang ikut tersimpan. Sama dengan aturan Esc di App. */}
+        {mode === 'GAMEPLAY' && (
+          <button type="button" className="tc-pause" onPointerDown={() => { audio.click(); setMode('PAUSE'); }} aria-label="Jeda">
+            II
+          </button>
+        )}
       </div>
 
       <PortraitHint />

@@ -142,6 +142,11 @@ export function StoryDirector() {
         dialogue.open(flavor);
         return;
       }
+    } else if (game.currentZone !== null) {
+      // review-fix: keluar dari zona (celah antar-zona) dulu tidak pernah
+      // mengosongkan currentZone → quest/trigger/hidden event berbasis zona
+      // bisa selesai jauh dari lokasinya.
+      game.setCurrentZone(null);
     }
 
     // ---------- hidden events (mentor #5) ----------

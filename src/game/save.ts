@@ -1,4 +1,4 @@
-import { useGame } from '../stores/gameStore';
+import { useGame, getPendingScene, cancelSceneTransition } from '../stores/gameStore';
 import { usePlayer } from '../stores/playerStore';
 import { useStats } from '../stores/statsStore';
 import { useStory } from '../stores/storyStore';
@@ -47,12 +47,16 @@ function snapshot(): SaveV2 {
   const so = useSocial.getState();
   const q = useQuests.getState();
   const inv = useInventory.getState();
+  // review-fix: efek cerita {scene} lalu {save} berjalan berurutan, padahal
+  // pindah scene asinkron (480 ms). Tanpa ini save menyimpan scene LAMA
+  // (mis. rooftop) → load mendarat di tempat yang salah tanpa pemicu cerita.
+  const pending = getPendingScene();
   return {
     version: SAVE_VERSION,
     savedAt: Date.now(),
     clock: { ...g.clock },
     visitedZones: [...g.visitedZones],
-    player: { hp: p.hp, focus: p.focus, x: p.x, z: p.z },
+    player: { hp: p.hp, focus: p.focus, x: pending ? pending.spawn[0] : p.x, z: pending ? pending.spawn[1] : p.z },
     stats: { academic: st.academic, violence: st.violence, diplomacy: st.diplomacy, reputation: st.reputation },
     story: { chapter: s.chapter, beat: s.beat, route: s.route, flags: [...s.flags], choices: { ...s.choices } },
     relationships: { ...so.relationships },
@@ -60,7 +64,7 @@ function snapshot(): SaveV2 {
     talkCounts: { ...so.talkCounts },
     quests: { ...q.quests },
     inventory: [...inv.items],
-    scene: g.scene,
+    scene: pending ? pending.id : g.scene,
   };
 }
 
@@ -78,6 +82,9 @@ export function applySave(d: SaveV2) {
       d.quests.aris_incident = 'active';
     }
   }
+  // review-fix: transisi scene yang masih berjalan dari sesi sebelumnya tidak
+  // boleh menimpa posisi/scene hasil load.
+  cancelSceneTransition();
   const safeScene: SceneId = typeof d.scene === 'string' && Object.hasOwn(SCENES, d.scene) ? d.scene : 'campus';
   useGame.setState({
     phase: 'play',
