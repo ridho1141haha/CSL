@@ -60,7 +60,15 @@ export function ChapterTransition() {
   useEffect(() => {
     if (pending == null) return;
     audio.sting(pending >= 4);
-    const onKey = () => closeCard();
+    // review-fix: dulu keydown APA PUN (termasuk auto-repeat W yang sedang
+    // ditahan) langsung menutup kartu ~30 ms setelah muncul. Kini: abaikan
+    // repeat, tunggu 400 ms, dan hanya Spasi/Enter/Esc.
+    const armedAt = performance.now() + 400;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || performance.now() < armedAt) return;
+      if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'Escape') return;
+      closeCard();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pending]);

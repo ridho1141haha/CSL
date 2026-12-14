@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { FatalErrorBoundary, FatalScreen, hasWebGL } from './game-ui/FatalErrorBoundary';
 
 // v0.16.0 QA handle: headless tests (scripts/qa-*.mjs) read engine state
 // without probing the DOM. Harmless in production — read-only refs.
@@ -58,8 +59,19 @@ if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__csl = 
   setAxes: (x: number, y: number) => input.setAxes(x, y),
 };
 
+// review-fix: tanpa WebGL <Canvas> melempar error dan seluruh UI hilang
+// (layar hitam kosong). Cek dulu, dan bungkus App dengan boundary fatal.
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <FatalErrorBoundary>
+      {hasWebGL() ? (
+        <App />
+      ) : (
+        <FatalScreen
+          title="Browser ini tidak bisa menjalankan grafis 3D (WebGL)."
+          detail="Coba buka di Chrome/Edge/Firefox versi terbaru, aktifkan akselerasi hardware, atau pakai perangkat lain."
+        />
+      )}
+    </FatalErrorBoundary>
   </React.StrictMode>,
 );

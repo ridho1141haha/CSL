@@ -181,6 +181,19 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
+  // review-fix: pointer lock tidak pernah dilepas saat masuk dialog/menu.
+  // Selama terkunci, event mouse diarahkan ke <body> → onClick tombol pilihan
+  // dialog / menu tidak pernah jalan (pemain desktop harus tahu menekan Esc).
+  // Lepas kunci di semua mode selain GAMEPLAY/COMBAT; CameraRig mengunci lagi
+  // saat pemain klik di GAMEPLAY.
+  useEffect(() => {
+    if (phase !== 'play') {
+      input.releaseLock();
+      return;
+    }
+    if (mode !== 'GAMEPLAY' && mode !== 'COMBAT') input.releaseLock();
+  }, [phase, mode]);
+
   // UI keyboard shortcuts (mode-aware)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

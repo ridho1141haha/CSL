@@ -1,6 +1,8 @@
 import { useCombat } from '../stores/combatStore';
 import { useDialogue } from '../stores/dialogueStore';
 import { useGame } from '../stores/gameStore';
+import { useSocial } from '../stores/socialStore';
+import { useQuests } from '../stores/questStore';
 import { applySave, parseSave, slotRaw, type SaveV2, type SlotId } from './save';
 import { resetCombatRuntime } from './combat/combat';
 import { enemyPos } from './runtime';
@@ -28,6 +30,11 @@ export function loadGame(slot: SlotId): string {
     useDialogue.getState().reset();
     resetCombatRuntime();
     enemyPos.active = false;
+    // review-fix: applySave MENGGABUNG relasi/quest dengan state yang sedang
+    // aktif. Tanpa reset, nilai dari sesi sebelumnya (atau quest yang tidak ada
+    // di save lama) bocor ke game yang dimuat.
+    useSocial.getState().resetAll();
+    useQuests.getState().resetAll();
     applySave(data);
     useGame.getState().setMode('GAMEPLAY');
     return '';

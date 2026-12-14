@@ -187,13 +187,30 @@ export function Notifications() {
   const notifications = useGame((s) => s.notifications);
   const dismiss = useGame((s) => s.dismissNotification);
 
+  // review-fix: dulu efek ini memutar suara untuk "notifikasi terbaru" setiap
+  // kali daftar berubah — saat toast terbaru ditutup, toast LAMA jadi
+  // "terbaru" dan suaranya terputar ulang. Kini suara hanya untuk id baru,
+  // dan tiap toast punya timer tutup sendiri.
+  const lastSounded = useRef(0);
+  const timers = useRef(new Map<number, number>());
   useEffect(() => {
-    const latest = notifications[notifications.length - 1];
-    if (!latest) return;
-    notifySound(latest.kind);
-    const t = setTimeout(() => dismiss(latest.id), 3600);
-    return () => clearTimeout(t);
+    for (const n of notifications) {
+      if (n.id > lastSounded.current) {
+        lastSounded.current = n.id;
+        notifySound(n.kind);
+      }
+      if (!timers.current.has(n.id)) {
+        timers.current.set(n.id, window.setTimeout(() => {
+          timers.current.delete(n.id);
+          dismiss(n.id);
+        }, 3600));
+      }
+    }
   }, [notifications, dismiss]);
+  useEffect(() => () => {
+    for (const t of timers.current.values()) window.clearTimeout(t);
+    timers.current.clear();
+  }, []);
 
   return (
     <div className="notifications">

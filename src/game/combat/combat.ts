@@ -114,6 +114,9 @@ export function combatTick(
   const combat = useCombat.getState();
   const enemy = combat.enemy();
   if (!enemy) return;
+  // review-fix: duel menunggu transisi scene selesai (lihat CombatScene) —
+  // jangan jalankan FSM musuh / serangan dengan posisi musuh yang belum valid.
+  if (useGame.getState().sceneLoading) return;
 
   if (playerCombat.hitPause > 0) {
     playerCombat.hitPause -= dt;

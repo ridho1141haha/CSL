@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — 2026-12-12 (Perbaikan hasil code review)
+
+### TINGGI
+- Tombol pause mobile (II) kini hanya muncul di GAMEPLAY — sebelumnya bisa ditekan saat dialog/cinematic/duel lalu LANJUTKAN + autosave menyimpan softlock (`TouchControls.tsx`).
+- Pilihan dialog 1–9 (Digit/Numpad) bisa dipilih via keyboard; pointer lock dilepas di semua mode selain GAMEPLAY/COMBAT supaya tombol pilihan & menu bisa diklik (`DialogueUI.tsx`, `App.tsx`).
+- MULAI BARU minta konfirmasi bila slot AUTO berisi progres; Enter di menu tidak lagi langsung memulai game baru (`MainMenu.tsx`).
+- Error boundary + cek WebGL di root: tanpa WebGL kini tampil pesan, bukan layar hitam kosong (`main.tsx`, `FatalErrorBoundary.tsx`).
+
+### SEDANG
+- Timer transisi scene bisa dibatalkan (load/reset tidak lagi ditimpa timer lama); save di tengah transisi menyimpan scene & spawn tujuan (`gameStore.ts`, `save.ts`).
+- `currentZone` dikosongkan saat pemain di celah antar-zona (`StoryDirector.tsx`).
+- Kartu BAB tidak lagi tertutup oleh auto-repeat tombol; hanya Spasi/Enter/Esc setelah 400 ms (`Screens.tsx`).
+- Duel yang dimulai bersamaan dengan pindah scene (gudang) menunggu transisi selesai sebelum menempatkan musuh (`CombatScene.tsx`, `combat.ts`).
+- Muat game me-reset relasi & quest dulu sebelum menerapkan save; tombol SIMPAN disembunyikan di menu utama; HAPUS minta konfirmasi (`loadFlow.ts`, `menus/index.tsx`).
+
+### RENDAH
+- Quest yang sudah selesai tidak bisa kembali aktif lewat efek cerita (`effects.ts`).
+- `aris_notes` selesai hanya dari sesi belajar saat quest aktif (flag `studied_with_aris_notes`).
+- Suara notifikasi tidak terputar ulang saat toast lama jadi "terbaru"; tiap toast punya timer sendiri (`Hud.tsx`).
+- Spasi yang menutup dialog tidak lagi membuat Ren lompat; fade node yang dilewati cepat tidak tertahan hitam (`DialogueUI.tsx`).
+- Konteks WebGL probe GPU dilepas (`mobile.ts`).
+
+### TES
+- `src/test/reviewFixes.test.ts` (5 tes regresi). Total 319 tes lulus.
+
 ## 0.18.0 — 2026-09-28 (Mini-game UJIAN/PTS — PTS kini benar-benar dimainkan)
 
 Fitur: saat cerita tiba di hari PTS (antara bonding perpustakaan Ren↔Aris dan

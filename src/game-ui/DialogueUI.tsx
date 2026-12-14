@@ -14,6 +14,7 @@ import { evalCondition, type ConditionContext } from '../game/systems/conditions
 import { NODE_FX } from '../data/chapters';
 import { requestShake } from '../game/runtime';
 import { audio } from '../game/audio';
+import { input } from '../game/input';
 
 const PORTRAIT_COLORS: Record<string, string> = {
   ren: '#38bdf8',
@@ -77,7 +78,14 @@ export function DialogueUI({ cinematic }: { cinematic: boolean }) {
       timer = window.setTimeout(() => game.setFade('none'), 600);
     }
     return () => {
-      if (timer !== undefined) window.clearTimeout(timer);
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        // review-fix: node fade dilewati < 600 ms → timer reset batal dan layar
+        // tertahan hitam. Reset di sini, kecuali transisi scene (requestScene)
+        // sedang memegang fade-nya sendiri.
+        const g = useGame.getState();
+        if (!g.sceneLoading && g.fade !== 'none') g.setFade('none');
+      }
     };
     // 'fp-to-tp' is handled by CameraRig via opening_complete flag, skip here
   }, [nodeId]);
@@ -109,11 +117,18 @@ export function DialogueUI({ cinematic }: { cinematic: boolean }) {
       const state = stateRef.current;
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
+        // review-fix: Space juga = 'jump' di input global (listener-nya jalan
+        // lebih dulu). Tanpa ini, Spasi yang menutup dialog langsung membuat
+        // Ren melompat di frame GAMEPLAY berikutnya.
+        input.pressed.delete('jump');
         if (state.shown < state.textLength) setShown(state.textLength);
         else if (!state.awaitingChoice) state.advance();
       }
-      if (state.awaitingChoice && /^Digit[12]$/.test(e.code)) {
-        const c = state.visibleChoices[Number(e.code.slice(5)) - 1];
+      // review-fix: dulu hanya /^Digit[12]$/ — pilihan ke-3 dst. (mis. Pak Budi
+      // punya 4) tidak bisa dipilih via keyboard padahal hint bilang 1-N.
+      const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+      if (state.awaitingChoice && m) {
+        const c = state.visibleChoices[Number(m[1]) - 1];
         if (c) { audio.click(); state.choose(c); }
       }
     };

@@ -21,10 +21,20 @@ export function CombatScene() {
   // Previously, when enemy #1 died and index advanced to #2, the Figure
   // kept enemy #1's color/scale/name because the component didn't re-render.
   const enemyIndex = useCombat((s) => s.index);
+  // review-fix: beberapa duel dimulai di node yang SAMA dengan efek pindah
+  // scene (mis. ch4_bad_warehouse → gudang). Pindah scene asinkron (480 ms),
+  // jadi musuh dulu ditempatkan relatif posisi pemain di kampus lalu pemain
+  // diteleport ke gudang → musuh bisa di balik tembok. Tunggu transisi selesai.
+  const sceneLoading = useGame((s) => s.sceneLoading);
+  const placedFor = useRef<string | null>(null);
 
   // (re)initialize when a new encounter or enemy starts
   useEffect(() => {
     if (!encounterId) return;
+    if (sceneLoading) return;
+    const key = `${encounterId}:${enemyIndex}`;
+    if (placedFor.current === key) return;
+    placedFor.current = key;
     // v0.15.1: lawan berikutnya maju (enemyIndex > 0, encounter sama) → hanya
     // sisi MUSUH yang di-reset. resetCombatRuntime penuh membatalkan attack/
     // dodge/invuln/block pemain di tengah pukulan pembunuh lawan sebelumnya.
@@ -39,7 +49,7 @@ export function CombatScene() {
     winTimer.current = -1;
     audio.combatStart();
     inputRelease();
-  }, [encounterId, enemyIndex]);
+  }, [encounterId, enemyIndex, sceneLoading]);
 
   useFrame((_, dt) => {
     const g = group.current;
