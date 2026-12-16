@@ -274,6 +274,7 @@ export const NPC_NODES: DialogueNode[] = [
       choices: [
         { id: 'dion_gertak', text: '[Opsi A] Intervensi Gertak secara tenang (Butuh Akademik ≥ 75).', next: 'sq_dion_a', condition: { k: 'statAbove', stat: 'academic', v: 74 } },
         { id: 'dion_fight', text: '[Opsi B] Perkelahian Singkat — jatuhkan kedua kroco (Khusus Rute Aksi).', next: 'sq_dion_b', condition: { k: 'flag', id: 'defended_aris' } },
+        { id: 'dion_later', text: '[Mundur dulu] Cari waktu tepat atau naikkan nilai dulu sebelum ikut campur.', end: true },
       ],
     }),
     N({ id: 'sq_dion_a', speaker: 'REN', portrait: 'ren', emotion: 'calm', text: 'Tadi anak-anak Bimo nyariin kalian berdua di depan kantin, katanya urusan kemarin belum kelar. Masih mau nongkrong di sini? (Kedua kroco saling pandang panik lalu bergegas pergi.)', next: 'sq_dion_end' }),

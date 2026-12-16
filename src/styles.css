@@ -685,6 +685,23 @@ kbd, .key {
   text-transform: uppercase; text-shadow: 0 1px 4px #000;
 }
 .combat-title { display: none; }
+.cb-quick-items {
+  position: absolute; right: 14px; bottom: 52px;
+  display: flex; gap: 6px;
+  pointer-events: auto;
+}
+.cb-qitem {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--text); font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  background: rgba(13, 15, 20, 0.92); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 3px;
+  padding: 5px 9px; cursor: pointer; backdrop-filter: blur(6px);
+  transition: border-color 0.14s, background 0.14s, transform 0.12s;
+}
+.cb-qitem:hover {
+  border-color: var(--amber); background: rgba(245, 158, 11, 0.14); transform: translateY(-1px);
+}
+.cb-qitem kbd { font-size: 8.5px; padding: 1px 5px; color: var(--amber); }
+.cb-qitem i { font-style: normal; color: var(--green); }
 .cb-actions {
   position: absolute; right: 14px; bottom: 14px;
   display: flex; gap: 6px;
@@ -765,7 +782,7 @@ body.in-combat .notifications { top: 134px; }
   display: grid; place-items: center;
   position: relative;
 }
-.dossier-frame::after { content: 'REC // X-C'; position: absolute; top: 8px; right: 10px; font-family: var(--mono); font-size: 8px; letter-spacing: 0.2em; color: var(--red); }
+.dossier-frame::after { content: 'REC // 12-B'; position: absolute; top: 8px; right: 10px; font-family: var(--mono); font-size: 8px; letter-spacing: 0.2em; color: var(--red); }
 .dossier-initial {
   font-family: var(--display);
   font-size: 74px; line-height: 1;

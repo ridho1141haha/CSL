@@ -26,7 +26,7 @@ export type SaveV2 = {
   savedAt: number;
   clock: Clock;
   visitedZones: ZoneId[];
-  player: { hp: number; focus: number; x: number; z: number };
+  player: { hp: number; focus: number; maxFocus?: number; x: number; z: number };
   stats: { academic: number; violence: number; diplomacy: number; reputation: number };
   story: { chapter: ChapterId; beat: StoryBeat; route: Route; flags: string[]; choices: Record<string, string> };
   relationships: Record<NpcId, number>;
@@ -56,7 +56,7 @@ function snapshot(): SaveV2 {
     savedAt: Date.now(),
     clock: { ...g.clock },
     visitedZones: [...g.visitedZones],
-    player: { hp: p.hp, focus: p.focus, x: pending ? pending.spawn[0] : p.x, z: pending ? pending.spawn[1] : p.z },
+    player: { hp: p.hp, focus: p.focus, maxFocus: p.maxFocus, x: pending ? pending.spawn[0] : p.x, z: pending ? pending.spawn[1] : p.z },
     stats: { academic: st.academic, violence: st.violence, diplomacy: st.diplomacy, reputation: st.reputation },
     story: { chapter: s.chapter, beat: s.beat, route: s.route, flags: [...s.flags], choices: { ...s.choices } },
     relationships: { ...so.relationships },
@@ -96,10 +96,12 @@ export function applySave(d: SaveV2) {
     pendingChapter: null,
     fade: 'none',
   });
+  const safeMaxFocus = Math.max(100, Math.min(160, Math.round(num(d.player?.maxFocus, 100))));
   usePlayer.setState({
     hp: num(d.player?.hp, 100),
     maxHp: 100,
-    focus: num(d.player?.focus, 100),
+    focus: Math.min(safeMaxFocus, num(d.player?.focus, 100)),
+    maxFocus: safeMaxFocus,
     x: num(d.player?.x, 7),
     z: num(d.player?.z, 29),
     defeated: false,

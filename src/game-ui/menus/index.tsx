@@ -82,6 +82,7 @@ export function StatusPanel() {
   const hp = usePlayer((s) => Math.round(s.hp));
   const maxHp = usePlayer((s) => s.maxHp);
   const focus = usePlayer((s) => Math.round(s.focus));
+  const maxFocus = usePlayer((s) => s.maxFocus);
   const academic = useStats((s) => s.academic);
   const violence = useStats((s) => s.violence);
   const diplomacy = useStats((s) => s.diplomacy);
@@ -129,8 +130,8 @@ export function StatusPanel() {
               <span className="v3-sub">COMBAT ENDURANCE // DAYA TAHAN FISIK</span>
             </div>
             <div className="v3-card c-amber">
-              <div className="v3-head"><span>MENTAL // FOKUS</span><b>{Math.round(focus)}<em> / 100</em></b></div>
-              {meter(focus, 100, 'amber')}
+              <div className="v3-head"><span>MENTAL // FOKUS</span><b>{Math.round(focus)}<em> / {maxFocus}</em></b></div>
+              {meter(focus, maxFocus, 'amber')}
               <span className="v3-sub">DECISION INTUITION // KEJERNIHAN KEPUTUSAN</span>
             </div>
             <div className="v3-card c-cyan">

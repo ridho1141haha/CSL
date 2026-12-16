@@ -4,7 +4,9 @@ import { usePlayer } from '../stores/playerStore';
 import { useCombat } from '../stores/combatStore';
 import { useQuests } from '../stores/questStore';
 import { useStory } from '../stores/storyStore';
+import { useInventory } from '../stores/inventoryStore';
 import { QUESTS } from '../data/quests';
+import { ITEM_BY_ID } from '../data/items';
 import { DAYS, formatHhmm, periodFor } from '../game/systems/time';
 import { ZONE_BY_ID } from '../data/world';
 import { audio, notifySound } from '../game/audio';
@@ -66,6 +68,7 @@ export function Hud() {
   const hp = usePlayer((s) => Math.round(s.hp));
   const maxHp = usePlayer((s) => s.maxHp);
   const focus = usePlayer((s) => Math.round(s.focus));
+  const maxFocus = usePlayer((s) => s.maxFocus);
   const clock = useGame((s) => s.clock);
   const zone = useGame((s) => s.currentZone);
   const interactTarget = useGame((s) => s.interactTarget);
@@ -126,7 +129,7 @@ export function Hud() {
           <span>LVL 01 // KELAS 12-B</span>
         </div>
         <Meter label="HP" value={`${Math.round(hp)} / ${maxHp}`} color="red" width={`${(hp / maxHp) * 100}%`} />
-        <Meter label="FOKUS" value={`${Math.round(focus)} / 100`} color="amber" width={`${focus}%`} />
+        <Meter label="FOKUS" value={`${Math.round(focus)} / ${maxFocus}`} color="amber" width={`${Math.max(0, Math.min(100, (focus / Math.max(1, maxFocus)) * 100))}%`} />
       </div>
 
       <div className={`obj-card ${walkHint ? 'walk-hint' : ''}`}>
@@ -236,6 +239,32 @@ export function CombatHud() {
   const hp = usePlayer((s) => Math.round(s.hp));
   const maxHp = usePlayer((s) => s.maxHp);
   const focus = usePlayer((s) => Math.round(s.focus));
+  const maxFocus = usePlayer((s) => s.maxFocus);
+  const invItems = useInventory((s) => s.items);
+
+  // Quick-use consumables selama combat (tombol [1] / [2] atau klik)
+  const COMBAT_QUICK_PRIORITY = ['perban', 'minuman_berenergi', 'medicine', 'perban_roti', 'water', 'snack'] as const;
+  const quickItems = COMBAT_QUICK_PRIORITY
+    .filter((id) => invItems.includes(id))
+    .slice(0, 2)
+    .map((id) => ITEM_BY_ID[id])
+    .filter((it): it is NonNullable<typeof it> => Boolean(it && it.use));
+
+  const useQuickItem = (id: string) => {
+    const it = ITEM_BY_ID[id];
+    if (!it?.use || !useInventory.getState().has(id)) return;
+    audio.click();
+    const eff = it.use;
+    if (eff.hp) usePlayer.getState().heal(eff.hp);
+    if (eff.maxFocusBoost) usePlayer.getState().boostMaxFocus(eff.maxFocusBoost);
+    if (eff.focus) usePlayer.getState().addFocus(eff.focus);
+    useInventory.getState().remove(id);
+    const parts: string[] = [];
+    if (eff.hp) parts.push(`+${eff.hp} HP`);
+    if (eff.focus) parts.push(`+${eff.focus} Fokus`);
+    if (eff.maxFocusBoost) parts.push(`+${eff.maxFocusBoost} Maks Stamina`);
+    useGame.getState().notify(`${it.name} dipakai (${parts.join(', ')})`, 'info');
+  };
 
   // v0.15.2: tandai body saat combat — notifikasi digeser turun supaya tidak
   // menumpuk panel darah musuh (anti-bertumpuk; CSS body.in-combat).
@@ -254,6 +283,22 @@ export function CombatHud() {
     };
   }, []);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (useGame.getState().mode !== 'COMBAT') return;
+      if (e.code === 'Digit1' && quickItems[0]) {
+        e.preventDefault();
+        useQuickItem(quickItems[0].id);
+      } else if (e.code === 'Digit2' && quickItems[1]) {
+        e.preventDefault();
+        useQuickItem(quickItems[1].id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [invItems]);
+
   const lowHp = hp / Math.max(1, maxHp) <= 0.3;
   const enemyLowHp = cur ? cur.hp / Math.max(1, cur.maxHp) <= 0.3 : false;
 
@@ -270,7 +315,7 @@ export function CombatHud() {
           </div>
           <div className="cb-meters">
             <Meter label="HP" value={`${Math.round(hp)} / ${maxHp}`} color="red" width={`${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`} />
-            <Meter label="FOKUS" value={`${Math.round(focus)} / 100`} color="amber" width={`${Math.max(0, Math.min(100, focus))}%`} />
+            <Meter label="FOKUS" value={`${Math.round(focus)} / ${maxFocus}`} color="amber" width={`${Math.max(0, Math.min(100, (focus / Math.max(1, maxFocus)) * 100))}%`} />
           </div>
         </div>
         <div className="cb-mid">
@@ -324,6 +369,25 @@ export function CombatHud() {
         </div>
       )}
       <div className={`fp-crosshair cb-crosshair ${hitConfirm ? 'hit' : ''}`} />
+      {quickItems.length > 0 && (
+        <div className="cb-quick-items" aria-label="Item cepat pertarungan">
+          {quickItems.map((it, idx) => (
+            <button
+              key={it.id}
+              type="button"
+              className="cb-qitem"
+              onClick={() => useQuickItem(it.id)}
+              title={it.desc}
+            >
+              <kbd>{idx + 1}</kbd> {it.name.toUpperCase()}
+              <i>
+                {it.use?.hp ? ` +${it.use.hp} HP` : ''}
+                {it.use?.focus ? ` +${it.use.focus} FOKUS` : ''}
+              </i>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="cb-actions">
         <span><kbd>LMB</kbd> PUKUL</span>
         <span><kbd>Q</kbd> HEAVY <i>−10</i></span>
