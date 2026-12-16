@@ -11,7 +11,8 @@ import { getDialogue } from '../data/dialogue';
 import { NPC_BY_ID } from '../data/npcs';
 import { ZONE_BY_ID } from '../data/world';
 import { evalCondition, type ConditionContext } from '../game/systems/conditions';
-import { NODE_FX } from '../data/chapters';
+import { NODE_FX, CAM_BY_NODE } from '../data/chapters';
+import { resolveCinematicProfile } from '../game/camera/cinematic';
 import { requestShake } from '../game/runtime';
 import { audio } from '../game/audio';
 import { input } from '../game/input';
@@ -142,13 +143,26 @@ export function DialogueUI({ cinematic }: { cinematic: boolean }) {
   const color = PORTRAIT_COLORS[portraitKey] ?? NPC_BY_ID[portraitKey]?.color ?? '#94a3b8';
   const role = NPC_BY_ID[portraitKey]?.role ?? (speaker === 'NARATOR' ? 'NARASI' : 'SMA YUSON');
   const initial = speaker === 'NARATOR' ? '◆' : speaker[0];
+  const reducedMotion = useSettings((s) => s.reducedMotion);
+  const cinProfile = resolveCinematicProfile({
+    nodeId,
+    emotion: node.emotion,
+    speaker: node.speaker,
+    poseKey: nodeId ? CAM_BY_NODE[nodeId] : null,
+    hasShakeFx: nodeId ? NODE_FX[nodeId]?.fx === 'shake' : false,
+  });
 
   return (
-    <div className={`cinematic ${cinematic ? 'is-cinematic' : ''}`} onClick={() => (shown < text.length ? setShown(text.length) : !awaitingChoice && advance())}>
+    <div
+      className={`cinematic ${cinematic ? 'is-cinematic' : ''} mood-${cinProfile.mood}${reducedMotion ? ' reduced-motion' : ''}`}
+      onClick={() => (shown < text.length ? setShown(text.length) : !awaitingChoice && advance())}
+    >
+      <div className="cinematic-vignette" aria-hidden="true" />
+      {!reducedMotion && <div className="cinematic-grain" aria-hidden="true" />}
       {!cinematic && <div className="camera-tag">REN</div>}
       {!cinematic && (
         <div className="dlg-vitals">
-          <div className="vitals-head"><b>REN</b><span>KELAS X-C</span></div>
+          <div className="vitals-head"><b>REN</b><span>KELAS 12-B</span></div>
           <div className="meter">
             <div><span>HP</span><b>{Math.round(hp)} / {maxHp}</b></div>
             <i><b className="red" style={{ width: `${(hp / maxHp) * 100}%` }} /></i>

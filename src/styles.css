@@ -457,12 +457,38 @@ kbd, .key {
 }
 .dlg-loc::before { content: ''; width: 6px; height: 6px; background: var(--amber); }
 
-.cinematic { position: absolute; inset: 0; z-index: 30; cursor: pointer; }
+.cinematic { position: absolute; inset: 0; z-index: 30; cursor: pointer; overflow: hidden; }
 .cinematic.is-cinematic::before, .cinematic.is-cinematic::after {
-  content: ''; position: absolute; left: 0; right: 0; height: 11vh; background: #05080c; z-index: 1;
+  content: ''; position: absolute; left: 0; right: 0; height: 11vh; background: #05080c; z-index: 2;
+  animation: letterboxIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.cinematic.is-cinematic::before { top: 0; }
-.cinematic.is-cinematic::after { bottom: 0; }
+.cinematic.is-cinematic::before { top: 0; transform-origin: top; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+.cinematic.is-cinematic::after { bottom: 0; transform-origin: bottom; box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55); }
+@keyframes letterboxIn {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.cinematic-vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 50% 46%, transparent 48%, rgba(4, 7, 12, 0.58) 100%);
+  transition: background 0.5s ease;
+}
+.cinematic.mood-tense .cinematic-vignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(28, 6, 10, 0.68) 100%);
+}
+.cinematic.mood-dramatic .cinematic-vignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(6, 12, 24, 0.68) 100%);
+}
+.cinematic.mood-warm .cinematic-vignette {
+  background: radial-gradient(ellipse at 50% 46%, rgba(245, 158, 11, 0.05) 35%, rgba(16, 10, 4, 0.52) 100%);
+}
+.cinematic-grain {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  opacity: 0.045; mix-blend-mode: overlay;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+}
+.cinematic.reduced-motion::before, .cinematic.reduced-motion::after { animation: none; }
 .camera-tag { position: absolute; top: 12vh; left: 24px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.4em; color: #ffffff88; z-index: 2; }
 .dialogue-box {
   position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%);

@@ -9,7 +9,7 @@ import { DAYS, formatHhmm, periodFor } from '../game/systems/time';
 import { ZONE_BY_ID } from '../data/world';
 import { audio, notifySound } from '../game/audio';
 import { input } from '../game/input';
-import { enemyRuntime, playerCombat } from '../game/combat/combat';
+import { anyEnemyWindup, playerCombat } from '../game/combat/combat';
 import { pickActiveQuest, questTargetFor, distanceToTarget, type WaypointTarget } from '../game/waypoint';
 
 // v0.10.0: live objective distance for the HUD mission card. Polls (400ms,
@@ -123,7 +123,7 @@ export function Hud() {
       <div className="vitals">
         <div className="vitals-head">
           <b>REN</b>
-          <span>LVL 01 // KELAS X-C</span>
+          <span>LVL 01 // KELAS 12-B</span>
         </div>
         <Meter label="HP" value={`${Math.round(hp)} / ${maxHp}`} color="red" width={`${(hp / maxHp) * 100}%`} />
         <Meter label="FOKUS" value={`${Math.round(focus)} / 100`} color="amber" width={`${focus}%`} />
@@ -227,7 +227,11 @@ export function Notifications() {
 export function CombatHud() {
   const enemies = useCombat((s) => s.enemies);
   const index = useCombat((s) => s.index);
-  const cur = enemies[index];
+  const activeIndices = useCombat.getState().activeIndices();
+  const aliveActive = activeIndices.filter((i) => (enemies[i]?.hp ?? 0) > 0);
+  const cur = enemies[index] ?? enemies[aliveActive[0] ?? activeIndices[0] ?? 0];
+  const wave = useCombat.getState().wave();
+  const waitingBimo = wave === 'grunts' && enemies.length > activeIndices.length;
   // Bolt optimization: Math.round() prevents 60fps re-renders during fractional regen
   const hp = usePlayer((s) => Math.round(s.hp));
   const maxHp = usePlayer((s) => s.maxHp);
@@ -241,7 +245,7 @@ export function CombatHud() {
   useEffect(() => {
     document.body.classList.add('in-combat');
     const iv = window.setInterval(() => {
-      setWindup(enemyRuntime.state.state === 'windup');
+      setWindup(anyEnemyWindup());
       setHitConfirm(Date.now() - playerCombat.lastHitAt < 220);
     }, 60);
     return () => {
@@ -261,7 +265,7 @@ export function CombatHud() {
             <span className="cb-avatar player-av">R</span>
             <div className="cb-id">
               <b>REN PRATAMA</b>
-              <span>X-C // STREET BRAWLER</span>
+              <span>12-B // STREET BRAWLER</span>
             </div>
           </div>
           <div className="cb-meters">
@@ -270,20 +274,46 @@ export function CombatHud() {
           </div>
         </div>
         <div className="cb-mid">
-          <span className="cb-mode">SKIRMISH <i>//</i> DUEL</span>
-          <span className="cb-round">{enemies.length > 1 ? `LAWAN ${index + 1}/${enemies.length}` : '1 VS 1'}</span>
+          <span className="cb-mode">
+            {aliveActive.length > 1 ? <>SKIRMISH <i>//</i> KEROYOKAN</> : wave === 'boss' ? <>BOSS <i>//</i> DUEL</> : <>SKIRMISH <i>//</i> DUEL</>}
+          </span>
+          <span className="cb-round">
+            {aliveActive.length > 1
+              ? `1 VS ${aliveActive.length}${waitingBimo ? ' · BIMO MENUNGGU' : ''}`
+              : waitingBimo
+                ? `SISA ${aliveActive.length} · BIMO MENUNGGU`
+                : '1 VS 1'}
+          </span>
         </div>
         {cur && (
           <div className={`cb-panel enemy ${enemyLowHp ? 'danger' : ''}`}>
             <div className="cb-head">
               <div className="cb-id">
                 <b>{cur.name.toUpperCase()}</b>
-                <span>{enemies.length > 1 ? `TARGET ${index + 1}/${enemies.length}` : 'TARGET AKTIF'}</span>
+                <span>
+                  {aliveActive.length > 1
+                    ? `${aliveActive.length} LAWAN AKTIF`
+                    : wave === 'boss'
+                      ? 'BOSS AKTIF'
+                      : 'TARGET AKTIF'}
+                </span>
               </div>
               <span className="cb-avatar enemy-av">{cur.name[0]?.toUpperCase() ?? '!'}</span>
             </div>
             <div className="cb-meters">
-              <Meter label="HP LAWAN" value={`${Math.max(0, Math.round(cur.hp))} / ${cur.maxHp}`} color="red" width={`${Math.max(0, Math.min(100, (cur.hp / cur.maxHp) * 100))}%`} />
+              {activeIndices.map((idx) => {
+                const e = enemies[idx];
+                if (!e) return null;
+                return (
+                  <Meter
+                    key={e.id}
+                    label={activeIndices.length > 1 ? e.name.toUpperCase() : 'HP LAWAN'}
+                    value={`${Math.max(0, Math.round(e.hp))} / ${e.maxHp}`}
+                    color="red"
+                    width={`${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%`}
+                  />
+                );
+              })}
             </div>
           </div>
         )}

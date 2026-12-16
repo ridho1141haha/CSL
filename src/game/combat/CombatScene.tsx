@@ -1,101 +1,107 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useCombat } from '../../stores/combatStore';
+import { useCombat, activeWaveIndices, type CombatEnemy } from '../../stores/combatStore';
 import { useGame } from '../../stores/gameStore';
-import { usePlayer } from '../../stores/playerStore';
-import { enemyPos, playerPos, requestShake } from '../runtime';
-import { Figure } from '../npc/Character';
-import { enemyAnim, resetCombatRuntime, resetEnemyRuntime, finishCombatWin, camYaw } from './combat';
-import { camForwardAngle } from '../systems/facing';
+import { playerPos, requestShake } from '../runtime';
+import { Figure, makeAnim } from '../npc/Character';
+import {
+  enemySlots,
+  spawnWaveSlots,
+  resetCombatRuntime,
+  resetEnemyRuntime,
+  finishCombatWin,
+  camYaw,
+} from './combat';
 import { audio } from '../audio';
 
-// Renders the encounter enemy + drives victory transition. The enemy FSM runs
-// inside combatTick (called from Player's frame); this component only mirrors
-// enemyPos into the render graph and watches for KO.
-export function CombatScene() {
+function CombatEnemyMesh({ idx, enemy }: { idx: number; enemy: CombatEnemy }) {
   const group = useRef<THREE.Group>(null);
+  const fallbackAnim = useRef(makeAnim());
+
+  useFrame(() => {
+    const g = group.current;
+    const slot = enemySlots.get(idx);
+    if (!g || !slot) return;
+    g.position.x = THREE.MathUtils.lerp(g.position.x, slot.pos.x, 0.5);
+    g.position.z = THREE.MathUtils.lerp(g.position.z, slot.pos.z, 0.5);
+    const dx = playerPos.x - g.position.x;
+    const dz = playerPos.z - g.position.z;
+    if (Math.hypot(dx, dz) > 0.1) g.rotation.y = Math.atan2(dx, dz);
+  });
+
+  const slot = enemySlots.get(idx);
+  const initX = slot?.pos.x ?? playerPos.x;
+  const initZ = slot?.pos.z ?? playerPos.z + 3.2;
+  const animRef = slot?.anim ?? fallbackAnim;
+
+  return (
+    <group ref={group} position={[initX, 0.03, initZ]}>
+      <Figure
+        anim={animRef}
+        color={enemy.color}
+        accent="#111827"
+        scale={enemy.scale ?? 1.05}
+        nameTag={enemy.name}
+      />
+    </group>
+  );
+}
+
+// Renders all active simultaneous encounter enemies ("keroyokan") and drives
+// wave transitions (Bimo enters once all grunts are KO) + victory transition.
+export function CombatScene() {
   const winTimer = useRef(-1);
   const encounterId = useCombat((s) => s.encounterId);
-  // BUG-FIX: subscribe to index so component re-renders when enemy advances.
-  // Previously, when enemy #1 died and index advanced to #2, the Figure
-  // kept enemy #1's color/scale/name because the component didn't re-render.
-  const enemyIndex = useCombat((s) => s.index);
-  // review-fix: beberapa duel dimulai di node yang SAMA dengan efek pindah
-  // scene (mis. ch4_bad_warehouse → gudang). Pindah scene asinkron (480 ms),
-  // jadi musuh dulu ditempatkan relatif posisi pemain di kampus lalu pemain
-  // diteleport ke gudang → musuh bisa di balik tembok. Tunggu transisi selesai.
+  const enemies = useCombat((s) => s.enemies);
   const sceneLoading = useGame((s) => s.sceneLoading);
-  const placedFor = useRef<string | null>(null);
+  const placedWave = useRef<string | null>(null);
 
-  // (re)initialize when a new encounter or enemy starts
+  const activeIndices = useMemo(() => activeWaveIndices(enemies), [enemies]);
+  const waveKey = useMemo(
+    () => (encounterId ? `${encounterId}:${activeIndices.join(',')}` : null),
+    [encounterId, activeIndices],
+  );
+
   useEffect(() => {
-    if (!encounterId) return;
-    if (sceneLoading) return;
-    const key = `${encounterId}:${enemyIndex}`;
-    if (placedFor.current === key) return;
-    placedFor.current = key;
-    // v0.15.1: lawan berikutnya maju (enemyIndex > 0, encounter sama) → hanya
-    // sisi MUSUH yang di-reset. resetCombatRuntime penuh membatalkan attack/
-    // dodge/invuln/block pemain di tengah pukulan pembunuh lawan sebelumnya.
-    if (enemyIndex > 0) resetEnemyRuntime();
-    else resetCombatRuntime();
-    // v0.20.1 First-Person fix: spawn enemy directly in front of player's camera
-    const fwd = camForwardAngle(camYaw()) + (Math.random() - 0.5) * 0.35;
-    enemyPos.x = playerPos.x + Math.sin(fwd) * 3.2;
-    enemyPos.z = playerPos.z + Math.cos(fwd) * 3.2;
-    enemyPos.active = true;
-    enemyAnim.current.down = false;
+    if (!encounterId || !waveKey || sceneLoading || !activeIndices.length) return;
+    if (placedWave.current === waveKey) return;
+    const isBossWaveEntry = placedWave.current !== null && placedWave.current.startsWith(`${encounterId}:`);
+    placedWave.current = waveKey;
+
+    if (isBossWaveEntry) {
+      resetEnemyRuntime();
+      useGame.getState().notify('Semua anak buah tumbang — Bimo maju!', 'warn');
+    } else {
+      resetCombatRuntime();
+    }
+    spawnWaveSlots(activeIndices, camYaw());
     winTimer.current = -1;
     audio.combatStart();
-    inputRelease();
-  }, [encounterId, enemyIndex, sceneLoading]);
+  }, [encounterId, waveKey, activeIndices, sceneLoading]);
 
   useFrame((_, dt) => {
-    const g = group.current;
-    if (g) {
-      g.position.x = THREE.MathUtils.lerp(g.position.x, enemyPos.x, 0.5);
-      g.position.z = THREE.MathUtils.lerp(g.position.z, enemyPos.z, 0.5);
-      const dx = playerPos.x - g.position.x;
-      const dz = playerPos.z - g.position.z;
-      if (Math.hypot(dx, dz) > 0.1) g.rotation.y = Math.atan2(dx, dz);
-    }
-
     const combat = useCombat.getState();
     if (combat.phase !== 'fighting') return;
-    const enemy = combat.enemy();
-    if (!enemy) return;
 
-    if (enemy.hp <= 0) {
+    if (combat.allDefeated()) {
       if (winTimer.current < 0) {
         winTimer.current = 1.4;
         requestShake(0.3);
       } else {
-        // v0.15.1: pakai delta frame nyata — dulu 1/60 tetap, jadi jeda kemenangan
-        // memanjang di perangkat low-FPS (iGPU 30fps ≈ 2.8 dtk menunggu).
         winTimer.current -= dt;
         if (winTimer.current <= 0) finishCombatWin();
       }
     }
   });
 
-  const combat = useCombat.getState();
-  const enemy = combat.enemy();
-
   return (
     <>
-      {enemy && (
-        <group ref={group} position={[enemyPos.x, 0.03, enemyPos.z]}>
-          <Figure anim={enemyAnim} color={enemy.color} accent="#111827" scale={enemy.scale ?? 1.05} nameTag={enemy.name} />
-        </group>
-      )}
+      {activeIndices.map((idx) => {
+        const enemy = enemies[idx];
+        if (!enemy) return null;
+        return <CombatEnemyMesh key={`${encounterId}-${idx}`} idx={idx} enemy={enemy} />;
+      })}
     </>
   );
-}
-
-function inputRelease() {
-  // nudge: ensure right-mouse block doesn't stick from the click that started combat
-  // (handled by input module state naturally)
-  void usePlayer;
-  void useGame;
 }

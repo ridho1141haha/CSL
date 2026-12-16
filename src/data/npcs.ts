@@ -111,7 +111,7 @@ export const NPCS: NpcDef[] = [
     },
     dialogueRoot: 'npc_budi',
     relTag: { text: 'GURU', cls: '' },
-    relQuote: '“Kelas X-C? Jaga perilaku, aku mengamati dari ruang guru.”',
+    relQuote: '“Kelas 12-B? Jaga perilaku, aku mengamati dari ruang guru.”',
   },
 ];
 

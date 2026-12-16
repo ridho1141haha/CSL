@@ -512,6 +512,10 @@ function CinematicActors() {
       else if (id === 'gang' || id.startsWith('gang')) {
         const index = id === 'gang' ? 0 : Number(id.slice('gang'.length));
         color = index % 2 ? '#44403c' : '#57534e';
+      } else if (spot.sit && (id === 'follower' || id.startsWith('follower'))) {
+        const idx = id === 'follower' ? 0 : Number(id.slice('follower'.length));
+        const palette = ['#475569', '#64748b', '#5b6b7a', '#6b7280', '#52606d', '#4b5563'];
+        color = palette[idx % palette.length];
       }
       return {
         id,

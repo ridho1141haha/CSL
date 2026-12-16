@@ -48,7 +48,7 @@ describe('REN_STAGING (player story staging)', () => {
       if (nodeId.startsWith('ch3_intro') || nodeId.startsWith('ch3_fc4') || nodeId.startsWith('ch3_accept') || nodeId.startsWith('ch3_reject')) {
         expect(st.scene, nodeId).toBe('rooftop');
       }
-      if (nodeId.startsWith('ch4_bad_warehouse') || nodeId.startsWith('ch4_bad_after')) {
+      if (nodeId.startsWith('ch4_bad_warehouse') || nodeId === 'ch4_bad_after') {
         expect(st.scene, nodeId).toBe('warehouse');
       }
     }

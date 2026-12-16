@@ -673,7 +673,9 @@ export function Figure(props: Props) {
 
     // 6. Apply kinematics to VRoid Humanoid Rig OR Legacy Node Rig
     if (isVrm && vrm) {
-      // Choose retargeted Mixamo clip when applicable (stand / sit / explain / nod / punch)
+      // Choose retargeted Mixamo clip for explicit poses/actions (punch / sit / explain / nod).
+      // Standing ↔ walking transitions stay on the continuous procedural rig so NPCs
+      // never pop or stutter between the Mixamo stand clip and procedural locomotion.
       let desiredClip: string | null = null;
       if (mixer) {
         if (a.attackT >= 0) {
@@ -687,13 +689,11 @@ export function Figure(props: Props) {
                   : null;
         } else if (a.sit && actions['sit']) {
           desiredClip = 'sit';
-        } else if (!moving && !a.crouch && !a.block && a.hurtT < 0) {
+        } else if (!moving && p.move < 0.04 && !a.crouch && !a.block && a.hurtT < 0) {
           if (act && act.nodT >= 0 && actions['nod']) {
             desiredClip = 'nod';
           } else if (act && act.talking && actions['explain']) {
             desiredClip = 'explain';
-          } else if (actions['stand']) {
-            desiredClip = 'stand';
           }
         }
       }
@@ -746,13 +746,16 @@ export function Figure(props: Props) {
         mixer.stopAllAction();
         activeClip.current = null;
       }
-      // Hips vertical bob
+      // Hips vertical bob + smooth return to rest XZ/rotation after mixer clips
       if (vrm.hips) {
+        vrm.hips.node.position.x = THREE.MathUtils.lerp(vrm.hips.node.position.x, vrm.hips.restPos.x, damp);
         vrm.hips.node.position.y = THREE.MathUtils.lerp(
           vrm.hips.node.position.y,
           vrm.hips.restPos.y + walkBob + breathBob,
           damp,
         );
+        vrm.hips.node.position.z = THREE.MathUtils.lerp(vrm.hips.node.position.z, vrm.hips.restPos.z, damp);
+        vrm.hips.node.quaternion.slerp(vrm.hips.restQuat, damp);
       }
       // Spine + Chest share torso twist & lean smoothly
       applyBoneEuler(vrm.spine, forwardLean * 0.5, torsoTwistY * 0.45, lateralSwayZ * 0.5, damp);

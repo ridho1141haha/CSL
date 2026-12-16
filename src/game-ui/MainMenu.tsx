@@ -99,11 +99,11 @@ export function MainMenu({ onStart, onLoad }: { onStart: () => void; onLoad: () 
           <span className="pc-num">01</span>
           <div className="pc-name">
             REN PRATAMA
-            <small>Murid Pindahan — Kelas X-C</small>
+            <small>Murid Pindahan — Kelas 12-B</small>
           </div>
           <div className="tag-row">
             <span className="chip chip-amber">MURID PINDAHAN</span>
-            <span className="chip">KELAS X-C</span>
+            <span className="chip">KELAS 12-B</span>
             <span className="chip chip-red">DIPANTAU</span>
           </div>
         </div>

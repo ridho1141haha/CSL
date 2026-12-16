@@ -38,12 +38,12 @@ export const CAM_BY_NODE: Record<string, string> = {
   o1_4: 'fp_gate_side',
   o1_5: 'fp_gate_side',
   o1_6: 'fp_enter',
-  // Scene 2 — meja baris belakang (kelas 11-B)
+  // Scene 2 — meja baris belakang (kelas 12-B)
   o2_1: 'fp_class',
   o2_2: 'fp_class',
-  o2_3: 'fp_class_desk',
-  o2_3b: 'fp_class_desk',
-  o2_4: 'fp_class_board',
+  o2_3: 'fp_class_bully',
+  o2_3b: 'fp_class_bully',
+  o2_4: 'fp_class_bully',
   o2_5: 'fp_class_desk',
   o2_c1: 'fp_class_desk',
   o2_6a: 'fp_class_desk',
@@ -214,7 +214,7 @@ export const CAM_BY_NODE: Record<string, string> = {
   ch4_bad_4b: 'classroom_close',
   ch4_bad_warehouse: 'whin',
   ch4_bad_after: 'whin_close',
-  ch4_bad_after_2: 'whin',
+  ch4_bad_after_2: 'classroom_window',
   // ---- bad ending 1: kelulusan (GARIS MERAH) ----
   ch4_bad_grad_1: 'grad_gate',
   ch4_bad_grad_2: 'grad_gate',
@@ -313,49 +313,64 @@ export type OpeningCast = {
   followers?: StorySpot[]; // pengikut Bimo
 };
 
-// Kelas 11-B: meja Aris di sudut belakang (meja -4.8, 11.3); kursi Aris
+// Kelas 12-B: meja Aris di sudut belakang (meja -4.8, 11.3); kursi Aris
 // (-4.0, 11.3), bangku Ren di sampingnya. Lorong: Siti dekat loket z 21.5.
 // Kantin: meja bisik-bisik (25.5, 5), meja Ren (29.5, 7), pintu barat x 22.
 const arisDesk: StorySpot = { pos: [-4.0, 11.3], face: [-5.5, 12.3] };
+const classMates: StorySpot[] = [
+  { pos: [-10.2, 6.6], face: [-14.5, 9.0], sit: true },
+  { pos: [-7.0, 6.6], face: [-14.5, 9.0], sit: true },
+  { pos: [-4.2, 6.6], face: [-14.5, 9.0], sit: true },
+  { pos: [-10.2, 8.8], face: [-14.5, 9.0], sit: true },
+  { pos: [-7.0, 8.8], face: [-14.5, 9.0], sit: true },
+  { pos: [-4.2, 8.8], face: [-14.5, 9.0], sit: true },
+  { pos: [-10.2, 11.0], face: [-14.5, 9.0], sit: true },
+  { pos: [-7.2, 11.0], face: [-14.5, 9.0], sit: true },
+];
 const whisperers: StorySpot[] = [
   { pos: [24.65, 5.0], face: [26.2, 4.4] },
   { pos: [25.5, 4.15], face: [24.6, 4.9] },
 ];
 
 export const OPENING_ACTORS: Record<string, OpeningCast> = {
-  // Scene 2 — kelas: dua murid besar menyenggol kursi Aris
+  // Scene 2 — kelas: murid-murid duduk di bangku + dua murid besar menyenggol kursi Aris
   // v0.12.0: kotak pensil jatuh (STORY_PROPS) — Aris buru-buru memungut
+  o2_1: { aris: arisDesk, followers: classMates },
+  o2_2: { aris: arisDesk, followers: classMates },
   o2_3: {
     bullies: [
-      { pos: [-6.1, 10.2], face: [-4.4, 12.2] },
-      { pos: [-7.0, 12.2], face: [-4.4, 12.2] },
+      { pos: [-5.15, 10.45], face: [-4.0, 11.3] },
+      { pos: [-5.85, 11.25], face: [-4.0, 11.3] },
     ],
-    aris: { pos: [-4.0, 11.3], crouch: true, face: [-4.5, 10.6] },
+    aris: { pos: [-4.0, 11.3], crouch: true, face: [-5.1, 10.6] },
+    followers: classMates.slice(0, 6),
   },
   o2_4: {
     bullies: [
-      { pos: [-7.4, 12.6], face: [-9.5, 9.0] },
-      { pos: [-6.6, 12.9], face: [-9.5, 9.0] },
+      { pos: [-5.35, 10.3], face: [-4.0, 11.3] },
+      { pos: [-6.05, 11.15], face: [-4.0, 11.3] },
     ],
-    aris: { pos: [-4.0, 11.3], crouch: true, face: [-4.5, 10.6] },
+    aris: { pos: [-4.0, 11.3], crouch: true, face: [-5.1, 10.6] },
+    followers: classMates.slice(0, 6),
   },
   o2_3b: {
     bullies: [
-      { pos: [-7.4, 12.6], face: [-9.5, 9.0] },
-      { pos: [-6.6, 12.9], face: [-9.5, 9.0] },
+      { pos: [-5.15, 10.45], face: [-4.0, 11.3] },
+      { pos: [-5.85, 11.25], face: [-4.0, 11.3] },
     ],
-    aris: { pos: [-4.0, 11.3], crouch: true, face: [-4.5, 10.6] },
+    aris: { pos: [-4.0, 11.3], crouch: true, face: [-5.1, 10.6] },
+    followers: classMates.slice(0, 6),
   },
   // v0.12.0: Aris berdiri lagi, menyodorkan penghapus (naskah scene 2)
   // v0.15.0: FLAVOR CHOICE 1 — Aris tetap berdiri dengan penghapus sampai
   // jawaban Ren selesai; semua cabang kembali ke meja (o2_8).
-  o2_5: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4], hold: 'eraser' } },
-  o2_c1: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4], hold: 'eraser' } },
-  o2_6a: { aris: arisDesk },
-  o2_7a: { aris: arisDesk },
-  o2_6b: { aris: arisDesk },
-  o2_7b: { aris: arisDesk },
-  o2_8: { aris: arisDesk },
+  o2_5: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4], hold: 'eraser' }, followers: classMates },
+  o2_c1: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4], hold: 'eraser' }, followers: classMates },
+  o2_6a: { aris: arisDesk, followers: classMates },
+  o2_7a: { aris: arisDesk, followers: classMates },
+  o2_6b: { aris: arisDesk, followers: classMates },
+  o2_7b: { aris: arisDesk, followers: classMates },
+  o2_8: { aris: arisDesk, followers: classMates },
   // Scene 3 — lorong: Siti dekat papan & loket
   o3_1: { siti: { pos: [-3.0, 23.5], face: [3, 26] } },
   o3_2: { siti: { pos: [-3.0, 23.5], face: [3, 26] } },
@@ -655,13 +670,13 @@ export const SCENE_ACTORS: Record<string, OpeningCast> = {
   ch1_lib_4: { aris: LIB_ARIS },
   ch1_lib_5: { aris: LIB_ARIS },
   ch1_lib_6: { aris: LIB_ARIS },
-  ch1_pts_1: { budi: BUDI_CLASS, aris: ARIS_CLASS },
+  ch1_pts_1: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
   // v0.18.0: intro hari PTS — kelas sama, Pak Budi membagikan lembar soal
-  ch1_pts_exam: { budi: BUDI_CLASS, aris: ARIS_CLASS },
-  ch1_pts_2: { budi: BUDI_CLASS, aris: ARIS_CLASS },
-  ch1_pts_3: { budi: BUDI_CLASS, aris: ARIS_CLASS },
-  ch1_pts_4: { budi: BUDI_CLASS, aris: ARIS_CLASS },
-  ch1_pts_5: { budi: BUDI_CLASS, aris: ARIS_CLASS },
+  ch1_pts_exam: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
+  ch1_pts_2: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
+  ch1_pts_3: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
+  ch1_pts_4: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
+  ch1_pts_5: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
 };
 
 // ---------------------------------------------------------------------------
@@ -825,7 +840,7 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   ch4_bad_3: { pos: CLASS_REN, face: [-4.0, 11.3] },
   ch4_bad_warehouse: WAREHOUSE_REN,
   ch4_bad_after: WAREHOUSE_REN,
-  ch4_bad_after_2: WAREHOUSE_REN,
+  ch4_bad_after_2: { pos: [-14.4, 8.0], face: [-16.0, 8.0] },
   // ---- RUTE RESISTANCE: montase (aktor courtyard) + penyanderaan ----
   ch4_res_1: { pos: [7.4, 31.2], face: [6.0, 33.0] },
   ch4_res_2: { pos: [7.4, 31.2], face: [6.0, 33.0] },

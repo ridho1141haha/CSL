@@ -9,7 +9,7 @@ import { useSettings } from '../../stores/settingsStore';
 import { resolveQuality, qualityConfig } from '../quality';
 import { mobile } from '../mobile';
 import { skyStateFor } from '../daynight';
-import { WallColliders, Blockers, SchoolSign, type Seg } from './props';
+import { WallColliders, Blockers, SchoolSign, isDoorMeshName, type Seg } from './props';
 
 export const CAMPUS_GLB_PATH = '/models/csl_campus_world.glb';
 
@@ -37,13 +37,6 @@ const CANTEEN_WALLS: Seg[] = [
   { x: 28, z: 2, w: 12.3, d: 0.3 },
   { x: 28, z: 14, w: 12.3, d: 0.3 },
   { x: 34, z: 8, w: 0.3, d: 12.3 },
-];
-
-const STAIR_SHAFT: Seg[] = [
-  { x: -4, z: 1, w: 0.3, d: 6.3, h: 6.6 },
-  { x: 4, z: 1, w: 0.3, d: 6.3, h: 6.6 },
-  { x: -2.5, z: -2, w: 3.2, d: 0.3, h: 6.6 },
-  { x: 2.5, z: -2, w: 3.2, d: 0.3, h: 6.6 },
 ];
 
 const WAREHOUSE_WALLS: Seg[] = [
@@ -261,10 +254,9 @@ function CampusPhysicsAndSigns() {
         <CuboidCollider args={[16.2, 0.2, 12.2]} position={[0, 3.3, 16]} />
       </RigidBody>
 
-      {/* Kolider Dinding Utama, Kantin, Tangga Atap, Gudang & Perpustakaan */}
+      {/* Kolider Dinding Utama, Kantin, Gudang & Perpustakaan */}
       <WallColliders segs={MAIN_SHELL} defaultH={3.3} />
       <WallColliders segs={CANTEEN_WALLS} defaultH={3.1} />
-      <WallColliders segs={STAIR_SHAFT} defaultH={6.6} />
       <WallColliders segs={WAREHOUSE_WALLS} defaultH={5.5} />
       <WallColliders segs={LIBRARY_WALLS} defaultH={3.2} />
 
@@ -343,11 +335,293 @@ function CampusPhysicsAndSigns() {
       <SchoolSign position={[7, 3.55, 46.25]} text="SMA YUSON" size={0.42} />
       <SchoolSign position={[0, 3.05, 28.22]} text="GEDUNG UTAMA" size={0.32} />
       <SchoolSign position={[21.82, 2.65, 8]} text="KANTIN" size={0.28} color="#8a4b2a" rotY={-Math.PI / 2} />
-      <SchoolSign position={[0, 2.65, -2.2]} text="TANGGA ATAP" size={0.22} color="#5d6a76" rotY={Math.PI} />
       <SchoolSign position={[-25.75, 3.2, -27]} text="GUDANG TUA" size={0.26} color="#6b4a3a" rotY={Math.PI / 2} />
       <SchoolSign position={[33.6, 2.2, 8]} text="ROTI · TEH · MI" size={0.2} color="#d8e4f0" rotY={-Math.PI / 2} />
       <SchoolSign position={[22.82, 2.7, 20]} text="PERPUSTAKAAN" size={0.24} color="#31547a" rotY={-Math.PI / 2} />
       <SchoolSign position={[24, 3.05, -15.8]} text="GEDUNG B" size={0.28} rotY={Math.PI} />
+    </group>
+  );
+}
+
+const ROOFTOP_STAIR_MESHES = new Set([
+  'node_concrete',
+  'node_concrete_dark',
+  'node_plaster_warm',
+  'node_roof_dark',
+  'node_door_navy',
+  'node_metal_grey',
+]);
+
+function stripRooftopStairTriangles(mesh: THREE.Mesh) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  if (!pos) return;
+  const idx = geo.index;
+  if (!idx) return;
+  const src = idx.array;
+  const kept: number[] = [];
+  let removed = 0;
+  for (let i = 0; i < src.length; i += 3) {
+    const a = src[i];
+    const b = src[i + 1];
+    const c = src[i + 2];
+    const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+    const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+    const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
+    if (cx >= -4.35 && cx <= 4.35 && cz >= -2.3 && cz <= 3.94 && cy > 0.05) {
+      removed++;
+    } else {
+      kept.push(a, b, c);
+    }
+  }
+  if (removed > 0) {
+    const nextGeo = geo.clone();
+    nextGeo.setIndex(kept);
+    nextGeo.computeBoundingSphere();
+    mesh.geometry = nextGeo;
+  }
+}
+
+function makeMuralTexture(tagTop: string, tagSub: string, accent: string, altAccent: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    // Peeling plaster backing
+    ctx.fillStyle = '#c8c1b4';
+    ctx.fillRect(0, 0, c.width, c.height);
+    // Grime & weathering blotches
+    for (let i = 0; i < 48; i++) {
+      const gx = ((i * 73) % 500) + 6;
+      const gy = ((i * 41) % 180) + 6;
+      const r = 10 + (i % 4) * 9;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(92,74,56,0.22)' : 'rgba(60,55,48,0.16)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Spray paint splash backdrop
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(22, 26, 468, 138);
+    ctx.globalAlpha = 1;
+    // Diagonal hazard streaks
+    ctx.strokeStyle = altAccent;
+    ctx.lineWidth = 7;
+    for (let x = 28; x < 480; x += 48) {
+      ctx.beginPath();
+      ctx.moveTo(x, 166);
+      ctx.lineTo(x + 22, 138);
+      ctx.stroke();
+    }
+    // Bold spray tag
+    ctx.save();
+    ctx.translate(256, 92);
+    ctx.rotate(-0.045);
+    ctx.font = '900 54px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#18181b';
+    ctx.strokeText(tagTop, 0, 0);
+    ctx.fillStyle = accent;
+    ctx.fillText(tagTop, 0, 0);
+    ctx.restore();
+    // Sub tag
+    ctx.font = '700 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1f2937';
+    ctx.fillText(tagSub, 256, 150);
+    // Paint drips
+    ctx.fillStyle = accent;
+    for (let i = 0; i < 14; i++) {
+      const dx = 62 + i * 31;
+      const dh = 14 + ((i * 19) % 34);
+      ctx.fillRect(dx, 108, 4, dh);
+    }
+    // Peeling plaster chips on edges
+    ctx.fillStyle = '#a89f91';
+    ctx.fillRect(0, 0, 512, 10);
+    ctx.fillRect(0, 182, 512, 10);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function OpeningGateRustAndMurals() {
+  const { muralLeft, muralRight } = useMemo(() => {
+    if (typeof document === 'undefined') return { muralLeft: null, muralRight: null };
+    return {
+      muralLeft: makeMuralTexture('YUSON // 12', 'WILAYAH UTARA · BIMO CREW', '#dc2626', '#f59e0b'),
+      muralRight: makeMuralTexture('NO MERCY', 'TANPA ATURAN · GENG LAMA', '#ea580c', '#111827'),
+    };
+  }, []);
+
+  useEffect(() => () => {
+    muralLeft?.dispose();
+    muralRight?.dispose();
+  }, [muralLeft, muralRight]);
+
+  const leftPickets = useMemo(() => Array.from({ length: 16 }, (_, i) => -5.2 + i * 0.58), []);
+  const rightPickets = useMemo(() => Array.from({ length: 16 }, (_, i) => 10.6 + i * 0.58), []);
+  const leafBars = useMemo(() => Array.from({ length: 6 }, (_, i) => 0.25 + i * 0.36), []);
+
+  return (
+    <group name="Opening_Gate_Rust_And_Murals">
+      {/* Pagar besi berkarat kiri & kanan di atas tembok depan (z = 46) */}
+      <group position={[0, 0, 46.02]}>
+        {leftPickets.map((x, i) => (
+          <mesh key={`lp-${i}`} position={[x, 2.25, 0]} castShadow>
+            <boxGeometry args={[0.06, 1.15, 0.06]} />
+            <meshStandardMaterial color={i % 3 === 0 ? '#7c3a1d' : '#4a291a'} roughness={0.92} metalness={0.55} />
+          </mesh>
+        ))}
+        <mesh position={[-0.85, 2.75, 0]} castShadow>
+          <boxGeometry args={[9.2, 0.07, 0.08]} />
+          <meshStandardMaterial color="#6b341b" roughness={0.9} metalness={0.58} />
+        </mesh>
+        <mesh position={[-0.85, 1.85, 0]} castShadow>
+          <boxGeometry args={[9.2, 0.07, 0.08]} />
+          <meshStandardMaterial color="#592c17" roughness={0.92} metalness={0.55} />
+        </mesh>
+
+        {rightPickets.map((x, i) => (
+          <mesh key={`rp-${i}`} position={[x, 2.25, 0]} castShadow>
+            <boxGeometry args={[0.06, 1.15, 0.06]} />
+            <meshStandardMaterial color={i % 3 === 1 ? '#7c3a1d' : '#4a291a'} roughness={0.92} metalness={0.55} />
+          </mesh>
+        ))}
+        <mesh position={[14.95, 2.75, 0]} castShadow>
+          <boxGeometry args={[9.2, 0.07, 0.08]} />
+          <meshStandardMaterial color="#6b341b" roughness={0.9} metalness={0.58} />
+        </mesh>
+        <mesh position={[14.95, 1.85, 0]} castShadow>
+          <boxGeometry args={[9.2, 0.07, 0.08]} />
+          <meshStandardMaterial color="#592c17" roughness={0.92} metalness={0.55} />
+        </mesh>
+
+        {/* Daun gerbang besi berkarat kiri (terbuka ke dalam agar tidak menghalangi jalur) */}
+        <group position={[4.1, 0, 0]} rotation={[0, -1.18, 0]}>
+          <mesh position={[1.15, 2.35, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.09, 0.09]} />
+            <meshStandardMaterial color="#6e361c" roughness={0.88} metalness={0.6} />
+          </mesh>
+          <mesh position={[1.15, 0.45, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.09, 0.09]} />
+            <meshStandardMaterial color="#5c2d17" roughness={0.9} metalness={0.58} />
+          </mesh>
+          <mesh position={[1.15, 1.4, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.07, 0.07]} />
+            <meshStandardMaterial color="#7a3b1e" roughness={0.9} metalness={0.55} />
+          </mesh>
+          {leafBars.map((bx, i) => (
+            <mesh key={`glb-${i}`} position={[bx, 1.4, 0]} castShadow>
+              <boxGeometry args={[0.06, 2.0, 0.06]} />
+              <meshStandardMaterial color={i % 2 === 0 ? '#5c2e19' : '#7a3e20'} roughness={0.92} metalness={0.58} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Daun gerbang besi berkarat kanan */}
+        <group position={[9.9, 0, 0]} rotation={[0, 1.22, 0]}>
+          <mesh position={[-1.15, 2.35, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.09, 0.09]} />
+            <meshStandardMaterial color="#6e361c" roughness={0.88} metalness={0.6} />
+          </mesh>
+          <mesh position={[-1.15, 0.45, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.09, 0.09]} />
+            <meshStandardMaterial color="#5c2d17" roughness={0.9} metalness={0.58} />
+          </mesh>
+          <mesh position={[-1.15, 1.4, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.07, 0.07]} />
+            <meshStandardMaterial color="#7a3b1e" roughness={0.9} metalness={0.55} />
+          </mesh>
+          {leafBars.map((bx, i) => (
+            <mesh key={`grb-${i}`} position={[-bx, 1.4, 0]} castShadow>
+              <boxGeometry args={[0.06, 2.0, 0.06]} />
+              <meshStandardMaterial color={i % 2 === 1 ? '#5c2e19' : '#7a3e20'} roughness={0.92} metalness={0.58} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+
+      {/* Mural cat semprot geng mengelupas di tembok luar kiri & kanan gerbang */}
+      {muralLeft && (
+        <mesh position={[0.6, 1.15, 46.36]}>
+          <planeGeometry args={[5.4, 1.75]} />
+          <meshStandardMaterial map={muralLeft} roughness={0.88} metalness={0.05} />
+        </mesh>
+      )}
+      {muralRight && (
+        <mesh position={[13.4, 1.15, 46.36]}>
+          <planeGeometry args={[5.4, 1.75]} />
+          <meshStandardMaterial map={muralRight} roughness={0.88} metalness={0.05} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function ClassroomWindowGlass() {
+  const windowZs = [8.0, 12.0];
+  return (
+    <group name="Classroom_Window_Glass">
+      {windowZs.map((wz) => (
+        <group key={`cw-${wz}`} position={[-15.82, 1.65, wz]} rotation={[0, Math.PI / 2, 0]}>
+          {/* Kusen jendela kelas */}
+          <mesh position={[0, 0.84, 0]}>
+            <boxGeometry args={[2.3, 0.08, 0.1]} />
+            <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.4} />
+          </mesh>
+          <mesh position={[0, -0.84, 0]}>
+            <boxGeometry args={[2.3, 0.08, 0.12]} />
+            <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.4} />
+          </mesh>
+          <mesh position={[-1.12, 0, 0]}>
+            <boxGeometry args={[0.08, 1.72, 0.1]} />
+            <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.4} />
+          </mesh>
+          <mesh position={[1.12, 0, 0]}>
+            <boxGeometry args={[0.08, 1.72, 0.1]} />
+            <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.4} />
+          </mesh>
+          {/* Mullion tengah */}
+          <mesh position={[0, 0, 0.01]}>
+            <boxGeometry args={[0.05, 1.64, 0.07]} />
+            <meshStandardMaterial color="#475569" roughness={0.45} metalness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.35, 0.01]}>
+            <boxGeometry args={[2.2, 0.04, 0.06]} />
+            <meshStandardMaterial color="#475569" roughness={0.45} metalness={0.45} />
+          </mesh>
+          {/* Kaca jendela reflektif yang terlihat jelas dari dalam kelas */}
+          <mesh position={[0, 0, 0]}>
+            <planeGeometry args={[2.16, 1.6]} />
+            <meshStandardMaterial
+              color="#b8d4ee"
+              emissive="#1e3a5f"
+              emissiveIntensity={0.22}
+              roughness={0.08}
+              metalness={0.85}
+              transparent
+              opacity={0.56}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          {/* Garis kilau refleksi diagonal kaca */}
+          <mesh position={[-0.38, 0.12, 0.015]} rotation={[0, 0, -0.45]}>
+            <planeGeometry args={[0.18, 1.3]} />
+            <meshBasicMaterial color="#e2f1ff" transparent opacity={0.22} depthWrite={false} />
+          </mesh>
+          <mesh position={[0.45, -0.08, 0.015]} rotation={[0, 0, -0.45]}>
+            <planeGeometry args={[0.1, 1.1]} />
+            <meshBasicMaterial color="#e2f1ff" transparent opacity={0.18} depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
@@ -360,9 +634,17 @@ export function CampusWorld() {
 
   const clonedCampus = useMemo(() => {
     const c = scene.clone(true);
+    const doorsToRemove: THREE.Object3D[] = [];
     c.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const m = obj as THREE.Mesh;
+        if (isDoorMeshName(m.name)) {
+          doorsToRemove.push(m);
+          return;
+        }
+        if (ROOFTOP_STAIR_MESHES.has(m.name)) {
+          stripRooftopStairTriangles(m);
+        }
         m.castShadow = !NON_SHADOW_CASTERS.has(m.name);
         m.receiveShadow = true;
         const mat = m.material as THREE.MeshStandardMaterial;
@@ -372,6 +654,7 @@ export function CampusWorld() {
         }
       }
     });
+    for (const d of doorsToRemove) d.removeFromParent();
     return c;
   }, [scene, isHigh]);
 
@@ -390,6 +673,8 @@ export function CampusWorld() {
       <group ref={meshGroupRef}>
         <primitive object={clonedCampus} />
       </group>
+      <OpeningGateRustAndMurals />
+      <ClassroomWindowGlass />
       <CampusPhysicsAndSigns />
     </group>
   );

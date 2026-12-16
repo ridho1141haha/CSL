@@ -133,13 +133,7 @@ export function Library() {
         <boxGeometry args={[0.14, 1.5, 2]} />
         <meshStandardMaterial color="#9fb6c4" roughness={0.18} metalness={0.5} />
       </mesh>
-      {/* entrance: swung-open double doors + canopy */}
-      {[-0.62, 0.62].map((dz, i) => (
-        <mesh key={i} position={[22.72, 1.35, 20.2 + dz]} rotation={[0, i === 0 ? -0.55 : 0.55, 0]} castShadow>
-          <boxGeometry args={[0.08, 2.7, 1.15]} />
-          <meshStandardMaterial color="#2c4a68" roughness={0.5} metalness={0.25} />
-        </mesh>
-      ))}
+      {/* entrance canopy (door leaves removed) */}
       <mesh position={[22.3, 2.95, 20.2]} castShadow>
         <boxGeometry args={[1.6, 0.22, 3]} />
         <meshStandardMaterial color="#31547a" roughness={0.55} />

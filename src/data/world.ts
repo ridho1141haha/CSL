@@ -48,7 +48,7 @@ export const CAMPUS_ZONES: ZoneDef[] = [
   { id: 'courtyard', label: 'Halaman Utama', center: [7, 36], radius: 10 },
   { id: 'hall', label: 'Lobi & Lorong', center: [0, 24.5], radius: 6.5 },
   { id: 'class_door', label: 'Pintu Kelas', center: [-8.5, 15.5], radius: 2.5 },
-  { id: 'classroom', label: 'Kelas 1-X', center: [-9, 9], radius: 5.5 },
+  { id: 'classroom', label: 'Kelas 12-B', center: [-9, 9], radius: 5.5 },
   { id: 'teacher_room', label: 'Ruang Guru', center: [9, 9], radius: 5.5 },
   { id: 'canteen', label: 'Kantin', center: [28, 8], radius: 5.5 },
   { id: 'library', label: 'Perpustakaan', center: [31, 20], radius: 4 },
@@ -172,9 +172,10 @@ export const CAMERA_POSES: Record<string, CameraPose> = {
   // ---- opening v0.7.0 "Minggu Pertama" (first person, interior shots) ----
   // Scene 1: map merah di tangan Ren
   fp_map_red: { pos: [7.6, 1.55, 50.5], look: [7.2, 1.1, 48.2] },
-  // Scene 2: kelas 11-B (interior x -16..-2, z 4..14; meja Aris -4.8,11.3)
+  // Scene 2: kelas 12-B (interior x -16..-2, z 4..14; meja Aris -4.8,11.3)
   fp_class: { pos: [-2.9, 1.62, 13.3], look: [-11.5, 1.3, 8.4] },
   fp_class_desk: { pos: [-4.1, 1.5, 13.1], look: [-4.0, 1.15, 11.2] },
+  fp_class_bully: { pos: [-2.5, 1.58, 13.2], look: [-5.1, 1.18, 10.7] },
   fp_class_board: { pos: [-3.4, 1.62, 12.6], look: [-14.5, 1.55, 9.0] },
   // Scene 3: lorong / hall (z 21..28; Siti dekat loket -3, 23.5)
   fp_corridor: { pos: [4.2, 1.62, 26.6], look: [-3.2, 1.45, 23.6] },
@@ -190,12 +191,13 @@ export const CAMERA_POSES: Record<string, CameraPose> = {
   // undakan, jadi kamera juga memotong timur (bebas tembok, bins dijauh).
   stairs_wide: { pos: [13.5, 2.9, -7.5], look: [5.4, 1.1, 2.4] },
   stairs_close: { pos: [8.0, 1.6, -0.6], look: [4.8, 1.1, 2.6] },
-  stairs_aris: { pos: [7.6, 1.3, 5.2], look: [5.2, 0.75, 3.0] },
-  stairs_away: { pos: [3.4, 1.7, 5.6], look: [7.2, 1.2, 2.0] },
+  stairs_aris: { pos: [7.8, 1.35, 1.1], look: [5.2, 0.85, 3.0] },
+  stairs_away: { pos: [2.4, 1.65, -0.4], look: [6.4, 1.2, 2.2] },
   // ---- rute netral: montage interior ----
   classroom_view: { pos: [-2.5, 2.1, 13.6], look: [-9.8, 1.15, 9.4] },
   classroom_close: { pos: [-6.6, 1.45, 12.9], look: [-4.0, 1.2, 11.3] },
   classroom_budi: { pos: [-8.4, 1.6, 12.6], look: [-12.2, 1.45, 11.4] },
+  classroom_window: { pos: [-12.2, 1.55, 6.4], look: [-15.82, 1.5, 8.0] },
   // v0.8.0: the Siti confrontation now frames the real library interior
   library_wide: { pos: [36.8, 2.35, 20], look: [30, 1.25, 20] },
   library_shelf: { pos: [25.8, 1.6, 20], look: [30, 1.3, 20] },

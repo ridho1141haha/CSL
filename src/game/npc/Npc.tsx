@@ -8,6 +8,7 @@ import { playerPos, npcPositions, crowdPositions, actorPositions } from '../runt
 import { mobile } from '../mobile';
 import { lowSpecProfile, qualityConfig } from '../quality';
 import { dampFacing } from '../systems/facing';
+import { resolveWallCollisions, segmentHitsWall, steerAroundWalls } from '../systems/collision';
 import { Figure, makeAnim, BOOT_LOW } from './Character';
 import { NPCS, AMBIENT_STUDENTS, NPC_BY_ID } from '../../data/npcs';
 import { periodFor } from '../systems/time';
@@ -30,11 +31,28 @@ function Student({ home, wander, color, seed, outfitTint }: { home: [number, num
   const group = useRef<THREE.Group>(null);
   const anim = useRef(makeAnim());
   const t = useRef(seed * 7.3);
+  const pauseRef = useRef(0.6 + (seed % 4) * 0.45);
   const target = useRef({ x: home[0], z: home[1] });
   const key = `s${seed}`;
 
   // stale-position guard (same contract as ScheduledNpc/StoryActor)
   useEffect(() => () => { delete crowdPositions[key]; }, [key]);
+
+  const pickWanderTarget = (curX: number, curZ: number) => {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const ang = t.current * 0.37 + seed * 1.9 + attempt * 1.1;
+      const rad = wander * (0.45 + ((seed + attempt) % 3) * 0.22);
+      const tx = home[0] + Math.sin(ang) * rad;
+      const tz = home[1] + Math.cos(ang * 0.85) * rad * 0.7;
+      if (!segmentHitsWall(curX, curZ, tx, tz)) {
+        target.current.x = tx;
+        target.current.z = tz;
+        return;
+      }
+    }
+    target.current.x = home[0];
+    target.current.z = home[1];
+  };
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -58,20 +76,36 @@ function Student({ home, wander, color, seed, outfitTint }: { home: [number, num
     const pdx = g.position.x - playerPos.x;
     const pdz = g.position.z - playerPos.z;
     const pd = Math.hypot(pdx, pdz);
-    if (d < 0.2) {
-      // pick a new wander target
-      target.current.x = home[0] + Math.sin(t.current * 0.13 + seed) * wander;
-      target.current.z = home[1] + Math.cos(t.current * 0.11 + seed * 1.7) * wander * 0.6;
-      anim.current.speed = 0;
-    } else if (pd < 0.7) {
-      anim.current.speed = 0; // too close to the player — hold position
+    let desiredSpeed = 0;
+    if (pauseRef.current > 0) {
+      pauseRef.current -= dt;
+    } else if (d < 0.25) {
+      pickWanderTarget(g.position.x, g.position.z);
+      pauseRef.current = 1.2 + ((seed * 17) % 10) * 0.14;
+    } else if (pd < 0.75) {
+      desiredSpeed = 0; // too close to the player — hold position
     } else {
-      const sp = 0.9;
-      g.position.x += (dx / d) * sp * dt;
-      g.position.z += (dz / d) * sp * dt;
-      g.rotation.y = dampFacing(g.rotation.y, Math.atan2(dx, dz), dt);
-      anim.current.speed = sp;
+      const sp = 0.95;
+      const next = steerAroundWalls(
+        { x: g.position.x, z: g.position.z },
+        target.current,
+        sp * dt,
+      );
+      if (next.blocked) {
+        pickWanderTarget(g.position.x, g.position.z);
+        pauseRef.current = 0.5;
+      } else {
+        const mvx = next.x - g.position.x;
+        const mvz = next.z - g.position.z;
+        g.position.x = next.x;
+        g.position.z = next.z;
+        if (Math.hypot(mvx, mvz) > 1e-4) {
+          g.rotation.y = dampFacing(g.rotation.y, Math.atan2(mvx, mvz), dt);
+          desiredSpeed = sp;
+        }
+      }
     }
+    anim.current.speed = THREE.MathUtils.lerp(anim.current.speed, desiredSpeed, 1 - Math.exp(-10 * dt));
     // v0.17.0 perf: mutate the registry entry in place — a fresh {x,z} per
     // student per frame was constant GC churn (audit M1). The unmount cleanup
     // (delete crowdPositions[key]) still works: identity is stable now.
@@ -87,6 +121,45 @@ function Student({ home, wander, color, seed, outfitTint }: { home: [number, num
           profiles drop their micro-detail meshes (buttons/catchlights/hem) */}
       <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} outfitTint={outfitTint} modelId={seed % 2 === 0 ? 'npc_female' : 'npc_male'} />
     </group>
+  );
+}
+
+const CLASSROOM_SEATS: { pos: [number, number]; color: string; female: boolean }[] = [
+  { pos: [-10.2, 6.6], color: '#475569', female: false },
+  { pos: [-7.0, 6.6], color: '#64748b', female: true },
+  { pos: [-4.2, 6.6], color: '#5b6b7a', female: false },
+  { pos: [-10.2, 8.8], color: '#6b7280', female: true },
+  { pos: [-7.0, 8.8], color: '#52606d', female: false },
+  { pos: [-4.2, 8.8], color: '#4b5563', female: true },
+  { pos: [-10.2, 11.0], color: '#64748b', female: false },
+  { pos: [-7.2, 11.0], color: '#475569', female: true },
+];
+
+function SeatedClassmate({ pos, color, female }: { pos: [number, number]; color: string; female: boolean }) {
+  const anim = useRef(makeAnim());
+  anim.current.sit = true;
+  anim.current.speed = 0;
+  const yaw = Math.atan2(-14.5 - pos[0], 9.0 - pos[1]);
+  return (
+    <group position={[pos[0], 0.03, pos[1]]} rotation={[0, yaw, 0]} scale={0.95}>
+      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} modelId={female ? 'npc_female' : 'npc_male'} />
+    </group>
+  );
+}
+
+function ClassroomCrowd({ lowSpec }: { lowSpec: boolean }) {
+  const minutes = useGame((s) => s.clock.minutes);
+  const mode = useGame((s) => s.mode);
+  const period = periodFor(minutes).id;
+  const inClass = mode === 'EXAM' || period === 'class' || period === 'class2' || period === 'class3';
+  if (!inClass) return null;
+  const seats = lowSpec ? CLASSROOM_SEATS.filter((_, i) => i % 2 === 0) : CLASSROOM_SEATS;
+  return (
+    <>
+      {seats.map((s, i) => (
+        <SeatedClassmate key={`cm-${i}`} pos={s.pos} color={s.color} female={s.female} />
+      ))}
+    </>
   );
 }
 
@@ -113,12 +186,13 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
   // v0.14.3: preset RENDAH now gets the same treatment — and LIVE (subscribes
   // to quality; tier alone used to give weak laptops the full-fat crowd).
   const quality = useSettings((s) => s.quality);
+  const isLowSpec = lowSpecProfile(quality, mobile.tier);
   const ambient = useMemo(
     () =>
-      lowSpecProfile(quality, mobile.tier)
+      isLowSpec
         ? AMBIENT_STUDENTS.filter((_, i) => i % 2 === 0)
         : AMBIENT_STUDENTS,
-    [quality],
+    [isLowSpec],
   );
 
   return (
@@ -126,6 +200,7 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
       {!hideMain && nodes.map(({ def }) => (
         <ScheduledNpc key={def.id} id={def.id} />
       ))}
+      {!hideMain && <ClassroomCrowd lowSpec={isLowSpec} />}
       {ambient.map((s, i) => (
         <Student key={i} home={s.pos} wander={s.wander} color={s.color} seed={i + 1} outfitTint={s.outfitTint} />
       ))}
@@ -173,10 +248,28 @@ function ScheduledNpc({ id }: { id: string }) {
       const playerTooClose = Math.hypot(pdx, pdz) < 0.7;
       if (d > 0.15 && !playerTooClose) {
         const sp = 1.4;
-        g.position.x += (dx / d) * sp * dt;
-        g.position.z += (dz / d) * sp * dt;
-        g.rotation.y = dampFacing(g.rotation.y, Math.atan2(dx, dz), dt);
-        anim.current.speed = sp;
+        const next = steerAroundWalls(
+          { x: g.position.x, z: g.position.z },
+          { x: dest.current[0], z: dest.current[1] },
+          sp * dt,
+        );
+        if (next.blocked && segmentHitsWall(g.position.x, g.position.z, dest.current[0], dest.current[1])) {
+          // If a period shift crosses building walls, place cleanly at the
+          // scheduled room destination rather than walking through walls.
+          const resolved = resolveWallCollisions({ x: dest.current[0], z: dest.current[1] });
+          g.position.x = resolved.x;
+          g.position.z = resolved.z;
+          anim.current.speed = 0;
+        } else {
+          const mvx = next.x - g.position.x;
+          const mvz = next.z - g.position.z;
+          g.position.x = next.x;
+          g.position.z = next.z;
+          if (Math.hypot(mvx, mvz) > 1e-4) {
+            g.rotation.y = dampFacing(g.rotation.y, Math.atan2(mvx, mvz), dt);
+          }
+          anim.current.speed = THREE.MathUtils.lerp(anim.current.speed, sp, 1 - Math.exp(-10 * dt));
+        }
         anim.current.sit = false; // berdiri selama berjalan
       } else {
         // v0.12.0: duduk di bangku saat periode kelas (def.sitAt) — menghadap
@@ -197,7 +290,7 @@ function ScheduledNpc({ id }: { id: string }) {
             g.rotation.y = dampFacing(g.rotation.y, Math.atan2(pdx, pdz), dt);
           }
         }
-        anim.current.speed = 0;
+        anim.current.speed = THREE.MathUtils.lerp(anim.current.speed, 0, 1 - Math.exp(-10 * dt));
       }
       // v0.17.0 perf: in-place registry write (identity stable, no GC churn)
       let reg = npcPositions[id];

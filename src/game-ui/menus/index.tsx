@@ -107,10 +107,10 @@ export function StatusPanel() {
           <div className="dossier-frame"><span className="dossier-initial">R</span></div>
           <div className="dossier-id">
             <h3>REN PRATAMA</h3>
-            <span className="sub">NIS 23090188 // KELAS X-C</span>
+            <span className="sub">NIS 23090188 // KELAS 12-B</span>
             <div className="tag-row">
               <span className="chip chip-amber">MURID PINDAHAN</span>
-              <span className="chip">KELAS X-C</span>
+              <span className="chip">KELAS 12-B</span>
               <span className="chip chip-cyan">{repLabel(reputation, { violence, diplomacy })}</span>
             </div>
             <div className="dossier-mini">
@@ -163,7 +163,7 @@ export function StatusPanel() {
           <div className="dossier-note">
             <b>Catatan observasi:</b> murid pindahan dengan profil psikologis stabil —
             terpantau mampu menjaga ketenangan di bawah tekanan sosial sekolah baru.
-            Perkembangan relasi dengan elemen kelas X-C perlu dipantau pekan ini.
+            Perkembangan relasi dengan elemen kelas 12-B perlu dipantau pekan ini.
           </div>
         </div>
       </div>

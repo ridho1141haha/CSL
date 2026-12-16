@@ -30,7 +30,7 @@ type PhoneThread = {
 
 const SCHOOL_TIMETABLE = [
   { time: '07:00', min: 420, end: 480, title: 'Kedatangan & Apel Pagi', loc: 'Gerbang / Halaman Utama' },
-  { time: '08:00', min: 480, end: 600, title: 'Jam Pelajaran I', loc: 'Kelas X-C · Gedung Utama' },
+  { time: '08:00', min: 480, end: 600, title: 'Jam Pelajaran I', loc: 'Kelas 12-B · Gedung Utama' },
   { time: '10:00', min: 600, end: 720, title: 'Istirahat Pertama', loc: 'Kantin / Perpustakaan' },
   { time: '12:00', min: 720, end: 840, title: 'Istirahat Makan Siang', loc: 'Kantin & Koridor Tengah' },
   { time: '14:00', min: 840, end: 960, title: 'Bel Pulang & Ekskul', loc: 'Area Kampus SMA Yuson' },
@@ -82,7 +82,7 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
   if (chapter >= 2) {
     unknownBubbles.push({
       sender: 'them',
-      text: 'Anak baru seharusnya tahu batas. Jangan ikut campur urusan kelas X-C.',
+      text: 'Anak baru seharusnya tahu batas. Jangan ikut campur urusan kelas 12-B.',
       time: '12:45',
     });
   }
@@ -110,7 +110,7 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
     {
       id: 'aris',
       from: 'Aris',
-      role: 'Teman Sekelas X-C',
+      role: 'Teman Sekelas 12-B',
       color: '#3b82f6',
       time: arisBubbles[arisBubbles.length - 1].time,
       unread: true,
@@ -134,7 +134,7 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
     threads.push({
       id: 'budi',
       from: 'Pak Budi',
-      role: 'Wali Kelas X-C',
+      role: 'Wali Kelas 12-B',
       color: '#0ea5e9',
       time: '09:30',
       unread: chapter >= 2 && !flags.includes('pts_quiz_done'),

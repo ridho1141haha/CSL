@@ -8,6 +8,7 @@ import { usePlayer } from '../../stores/playerStore';
 import { useCombat } from '../../stores/combatStore';
 import { playerPos, camState, npcPositions, crowdPositions, enemyPos } from '../runtime';
 import { resolveOverlaps, stripIntoVelocity, nearbyBodies } from '../systems/collision';
+import { stepOutOfCombatRegen } from '../systems/regen';
 import { approachFacing, camForwardAngle } from '../systems/facing';
 import { Figure } from '../npc/Character';
 import { acting } from '../systems/acting';
@@ -26,6 +27,8 @@ export function Player() {
   const posTimer = useRef(0);
   const stepTimer = useRef(0);
   const gravityHold = useRef(0);
+  const outOfCombatTimer = useRef(0);
+  const lastHpRef = useRef(usePlayer.getState().hp);
   // v0.17.1 perf: initialize spawnRef without subscribing to frequent store updates
   const spawnRef = useRef({ x: usePlayer.getState().x, z: usePlayer.getState().z });
   // v0.16.0 spawn-settle pin (real time). On every mount AND after every
@@ -126,6 +129,26 @@ export function Player() {
       updateAnim(dt, 0, false);
       return;
     }
+
+    // Out-of-combat HP recovery: leaving combat for 15s continuously restores HP to full.
+    const playerSnap = usePlayer.getState();
+    if (mode === 'COMBAT' || playerSnap.hp < lastHpRef.current) {
+      outOfCombatTimer.current = 0;
+    } else if (mode === 'GAMEPLAY') {
+      const regen = stepOutOfCombatRegen(
+        outOfCombatTimer.current,
+        dt,
+        false,
+        playerSnap.hp,
+        playerSnap.maxHp,
+      );
+      outOfCombatTimer.current = regen.timer;
+      if (regen.restored) {
+        playerSnap.heal(playerSnap.maxHp);
+        game.notify('HP pulih penuh setelah 15 detik di luar pertempuran', 'info');
+      }
+    }
+    lastHpRef.current = usePlayer.getState().hp;
 
     // ---- combat mode: FSM-driven ----
     if (mode === 'COMBAT') {

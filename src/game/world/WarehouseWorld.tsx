@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
-import { WallColliders, SchoolSign } from './props';
+import { WallColliders, SchoolSign, isDoorMeshName } from './props';
 
 export const WAREHOUSE_GLB_PATH = '/models/csl_warehouse_world.glb';
 
@@ -15,13 +15,19 @@ export function WarehouseWorld() {
 
   const clonedWarehouse = useMemo(() => {
     const c = scene.clone(true);
+    const doorsToRemove: THREE.Object3D[] = [];
     c.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const m = obj as THREE.Mesh;
+        if (isDoorMeshName(m.name)) {
+          doorsToRemove.push(m);
+          return;
+        }
         m.castShadow = true;
         m.receiveShadow = true;
       }
     });
+    for (const d of doorsToRemove) d.removeFromParent();
     return c;
   }, [scene]);
 
