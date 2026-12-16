@@ -465,102 +465,181 @@ function OpeningGateRustAndMurals() {
     muralRight?.dispose();
   }, [muralLeft, muralRight]);
 
-  const leftPickets = useMemo(() => Array.from({ length: 16 }, (_, i) => -5.2 + i * 0.58), []);
-  const rightPickets = useMemo(() => Array.from({ length: 16 }, (_, i) => 10.6 + i * 0.58), []);
-  const leafBars = useMemo(() => Array.from({ length: 6 }, (_, i) => 0.25 + i * 0.36), []);
+  // Pagar tembok + besi berkarat kiri (-X: dari pos satpam X=-5.4 ke pilar X=3.6)
+  // dan kanan (+X: dari pilar X=10.4 ke X=19.4), menapak penuh di tanah (Y=0) pada Z=45.95.
+  const leftPickets = useMemo(() => {
+    const xs: number[] = [];
+    for (let x = -5.05; x <= -1.25; x += 0.38) xs.push(Number(x.toFixed(2)));
+    for (let x = -0.55; x <= 3.25; x += 0.38) xs.push(Number(x.toFixed(2)));
+    return xs;
+  }, []);
+  const rightPickets = useMemo(() => {
+    const xs: number[] = [];
+    for (let x = 10.75; x <= 14.65; x += 0.38) xs.push(Number(x.toFixed(2)));
+    for (let x = 15.35; x <= 19.05; x += 0.38) xs.push(Number(x.toFixed(2)));
+    return xs;
+  }, []);
+  const leafBars = useMemo(() => Array.from({ length: 7 }, (_, i) => 0.2 + i * 0.32), []);
+  const pilasters = [-5.4, -0.9, 15.0, 19.4];
 
   return (
     <group name="Opening_Gate_Rust_And_Murals">
-      {/* Pagar besi berkarat kiri & kanan di atas tembok depan (z = 46) */}
-      <group position={[0, 0, 46.02]}>
+      {/* Tembok pagar beton bawah + teralis besi berkarat menapak di tanah (z = 45.95) */}
+      <group position={[0, 0, 45.95]}>
+        {/* Tembok bawah sisi kiri (-X: X=-5.4..3.6, panjang 9.0m) */}
+        <mesh position={[-0.9, 0.62, 0]} castShadow receiveShadow>
+          <boxGeometry args={[9.0, 1.24, 0.56]} />
+          <meshStandardMaterial color="#b8b2a6" roughness={0.95} metalness={0.04} />
+        </mesh>
+        {/* Plint bawah gelap agar menyatu dengan pondasi pilar */}
+        <mesh position={[-0.9, 0.18, 0]} receiveShadow>
+          <boxGeometry args={[9.04, 0.36, 0.6]} />
+          <meshStandardMaterial color="#8c7a6b" roughness={0.96} metalness={0.02} />
+        </mesh>
+        {/* Topi beton tembok kiri */}
+        <mesh position={[-0.9, 1.27, 0]} castShadow receiveShadow>
+          <boxGeometry args={[9.12, 0.08, 0.64]} />
+          <meshStandardMaterial color="#918b80" roughness={0.92} metalness={0.05} />
+        </mesh>
+
+        {/* Tembok bawah sisi kanan (+X: X=10.4..19.4, panjang 9.0m; menutup rapi pagar rendah lama) */}
+        <mesh position={[14.9, 0.62, 0]} castShadow receiveShadow>
+          <boxGeometry args={[9.0, 1.24, 0.56]} />
+          <meshStandardMaterial color="#b8b2a6" roughness={0.95} metalness={0.04} />
+        </mesh>
+        <mesh position={[14.9, 0.18, 0]} receiveShadow>
+          <boxGeometry args={[9.04, 0.36, 0.6]} />
+          <meshStandardMaterial color="#8c7a6b" roughness={0.96} metalness={0.02} />
+        </mesh>
+        <mesh position={[14.9, 1.27, 0]} castShadow receiveShadow>
+          <boxGeometry args={[9.12, 0.08, 0.64]} />
+          <meshStandardMaterial color="#918b80" roughness={0.92} metalness={0.05} />
+        </mesh>
+
+        {/* Tiang/pilaster beton penopang pagar agar kokoh menapak tanah */}
+        {pilasters.map((px, i) => (
+          <group key={`pilaster-${i}`} position={[px, 0, 0]}>
+            <mesh position={[0, 1.22, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.42, 2.44, 0.64]} />
+              <meshStandardMaterial color="#9c968b" roughness={0.94} metalness={0.04} />
+            </mesh>
+            <mesh position={[0, 0.45, 0]} receiveShadow>
+              <boxGeometry args={[0.48, 0.9, 0.7]} />
+              <meshStandardMaterial color="#877366" roughness={0.96} metalness={0.02} />
+            </mesh>
+            <mesh position={[0, 2.47, 0]} castShadow>
+              <boxGeometry args={[0.5, 0.08, 0.72]} />
+              <meshStandardMaterial color="#7d776d" roughness={0.9} metalness={0.05} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Teralis besi berkarat kiri (tertanam langsung di atas topi tembok Y=1.28..2.32) */}
         {leftPickets.map((x, i) => (
-          <mesh key={`lp-${i}`} position={[x, 2.25, 0]} castShadow>
-            <boxGeometry args={[0.06, 1.15, 0.06]} />
+          <mesh key={`lp-${i}`} position={[x, 1.8, 0]} castShadow>
+            <boxGeometry args={[0.055, 1.04, 0.055]} />
             <meshStandardMaterial color={i % 3 === 0 ? '#7c3a1d' : '#4a291a'} roughness={0.92} metalness={0.55} />
           </mesh>
         ))}
-        <mesh position={[-0.85, 2.75, 0]} castShadow>
-          <boxGeometry args={[9.2, 0.07, 0.08]} />
+        <mesh position={[-0.9, 2.22, 0]} castShadow>
+          <boxGeometry args={[9.0, 0.07, 0.08]} />
           <meshStandardMaterial color="#6b341b" roughness={0.9} metalness={0.58} />
         </mesh>
-        <mesh position={[-0.85, 1.85, 0]} castShadow>
-          <boxGeometry args={[9.2, 0.07, 0.08]} />
+        <mesh position={[-0.9, 1.42, 0]} castShadow>
+          <boxGeometry args={[9.0, 0.07, 0.08]} />
           <meshStandardMaterial color="#592c17" roughness={0.92} metalness={0.55} />
         </mesh>
 
+        {/* Teralis besi berkarat kanan */}
         {rightPickets.map((x, i) => (
-          <mesh key={`rp-${i}`} position={[x, 2.25, 0]} castShadow>
-            <boxGeometry args={[0.06, 1.15, 0.06]} />
+          <mesh key={`rp-${i}`} position={[x, 1.8, 0]} castShadow>
+            <boxGeometry args={[0.055, 1.04, 0.055]} />
             <meshStandardMaterial color={i % 3 === 1 ? '#7c3a1d' : '#4a291a'} roughness={0.92} metalness={0.55} />
           </mesh>
         ))}
-        <mesh position={[14.95, 2.75, 0]} castShadow>
-          <boxGeometry args={[9.2, 0.07, 0.08]} />
+        <mesh position={[14.9, 2.22, 0]} castShadow>
+          <boxGeometry args={[9.0, 0.07, 0.08]} />
           <meshStandardMaterial color="#6b341b" roughness={0.9} metalness={0.58} />
         </mesh>
-        <mesh position={[14.95, 1.85, 0]} castShadow>
-          <boxGeometry args={[9.2, 0.07, 0.08]} />
+        <mesh position={[14.9, 1.42, 0]} castShadow>
+          <boxGeometry args={[9.0, 0.07, 0.08]} />
           <meshStandardMaterial color="#592c17" roughness={0.92} metalness={0.55} />
         </mesh>
 
-        {/* Daun gerbang besi berkarat kiri (terbuka ke dalam agar tidak menghalangi jalur) */}
-        <group position={[4.1, 0, 0]} rotation={[0, -1.18, 0]}>
-          <mesh position={[1.15, 2.35, 0]} castShadow>
-            <boxGeometry args={[2.3, 0.09, 0.09]} />
+        {/* Daun gerbang besi berkarat kiri (berengsel di sisi dalam pilar X=4.42, terbuka ke dalam) */}
+        <group position={[4.42, 0, 0]} rotation={[0, -1.24, 0]}>
+          <mesh position={[1.15, 2.32, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.085, 0.085]} />
             <meshStandardMaterial color="#6e361c" roughness={0.88} metalness={0.6} />
           </mesh>
-          <mesh position={[1.15, 0.45, 0]} castShadow>
-            <boxGeometry args={[2.3, 0.09, 0.09]} />
+          <mesh position={[1.15, 0.24, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.085, 0.085]} />
             <meshStandardMaterial color="#5c2d17" roughness={0.9} metalness={0.58} />
           </mesh>
-          <mesh position={[1.15, 1.4, 0]} castShadow>
+          <mesh position={[1.15, 1.28, 0]} castShadow>
             <boxGeometry args={[2.3, 0.07, 0.07]} />
             <meshStandardMaterial color="#7a3b1e" roughness={0.9} metalness={0.55} />
           </mesh>
+          <mesh position={[0.04, 1.28, 0]} castShadow>
+            <boxGeometry args={[0.085, 2.16, 0.085]} />
+            <meshStandardMaterial color="#592c17" roughness={0.9} metalness={0.58} />
+          </mesh>
+          <mesh position={[2.26, 1.28, 0]} castShadow>
+            <boxGeometry args={[0.085, 2.16, 0.085]} />
+            <meshStandardMaterial color="#592c17" roughness={0.9} metalness={0.58} />
+          </mesh>
           {leafBars.map((bx, i) => (
-            <mesh key={`glb-${i}`} position={[bx, 1.4, 0]} castShadow>
-              <boxGeometry args={[0.06, 2.0, 0.06]} />
+            <mesh key={`glb-${i}`} position={[bx, 1.28, 0]} castShadow>
+              <boxGeometry args={[0.055, 2.1, 0.055]} />
               <meshStandardMaterial color={i % 2 === 0 ? '#5c2e19' : '#7a3e20'} roughness={0.92} metalness={0.58} />
             </mesh>
           ))}
         </group>
 
-        {/* Daun gerbang besi berkarat kanan */}
-        <group position={[9.9, 0, 0]} rotation={[0, 1.22, 0]}>
-          <mesh position={[-1.15, 2.35, 0]} castShadow>
-            <boxGeometry args={[2.3, 0.09, 0.09]} />
+        {/* Daun gerbang besi berkarat kanan (berengsel di sisi dalam pilar X=9.58) */}
+        <group position={[9.58, 0, 0]} rotation={[0, 1.24, 0]}>
+          <mesh position={[-1.15, 2.32, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.085, 0.085]} />
             <meshStandardMaterial color="#6e361c" roughness={0.88} metalness={0.6} />
           </mesh>
-          <mesh position={[-1.15, 0.45, 0]} castShadow>
-            <boxGeometry args={[2.3, 0.09, 0.09]} />
+          <mesh position={[-1.15, 0.24, 0]} castShadow>
+            <boxGeometry args={[2.3, 0.085, 0.085]} />
             <meshStandardMaterial color="#5c2d17" roughness={0.9} metalness={0.58} />
           </mesh>
-          <mesh position={[-1.15, 1.4, 0]} castShadow>
+          <mesh position={[-1.15, 1.28, 0]} castShadow>
             <boxGeometry args={[2.3, 0.07, 0.07]} />
             <meshStandardMaterial color="#7a3b1e" roughness={0.9} metalness={0.55} />
           </mesh>
+          <mesh position={[-0.04, 1.28, 0]} castShadow>
+            <boxGeometry args={[0.085, 2.16, 0.085]} />
+            <meshStandardMaterial color="#592c17" roughness={0.9} metalness={0.58} />
+          </mesh>
+          <mesh position={[-2.26, 1.28, 0]} castShadow>
+            <boxGeometry args={[0.085, 2.16, 0.085]} />
+            <meshStandardMaterial color="#592c17" roughness={0.9} metalness={0.58} />
+          </mesh>
           {leafBars.map((bx, i) => (
-            <mesh key={`grb-${i}`} position={[-bx, 1.4, 0]} castShadow>
-              <boxGeometry args={[0.06, 2.0, 0.06]} />
+            <mesh key={`grb-${i}`} position={[-bx, 1.28, 0]} castShadow>
+              <boxGeometry args={[0.055, 2.1, 0.055]} />
               <meshStandardMaterial color={i % 2 === 1 ? '#5c2e19' : '#7a3e20'} roughness={0.92} metalness={0.58} />
             </mesh>
           ))}
         </group>
-      </group>
 
-      {/* Mural cat semprot geng mengelupas di tembok luar kiri & kanan gerbang */}
-      {muralLeft && (
-        <mesh position={[0.6, 1.15, 46.36]}>
-          <planeGeometry args={[5.4, 1.75]} />
-          <meshStandardMaterial map={muralLeft} roughness={0.88} metalness={0.05} />
-        </mesh>
-      )}
-      {muralRight && (
-        <mesh position={[13.4, 1.15, 46.36]}>
-          <planeGeometry args={[5.4, 1.75]} />
-          <meshStandardMaterial map={muralRight} roughness={0.88} metalness={0.05} />
-        </mesh>
-      )}
+        {/* Mural cat semprot geng menempel rata di permukaan luar tembok (menghadap jalan +Z) */}
+        {muralLeft && (
+          <mesh position={[1.35, 0.78, 0.29]}>
+            <planeGeometry args={[3.9, 0.86]} />
+            <meshStandardMaterial map={muralLeft} roughness={0.88} metalness={0.05} />
+          </mesh>
+        )}
+        {muralRight && (
+          <mesh position={[12.7, 0.78, 0.29]}>
+            <planeGeometry args={[3.9, 0.86]} />
+            <meshStandardMaterial map={muralRight} roughness={0.88} metalness={0.05} />
+          </mesh>
+        )}
+      </group>
     </group>
   );
 }
