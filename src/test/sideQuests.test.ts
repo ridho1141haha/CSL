@@ -51,6 +51,13 @@ describe('Side Quests — anti-softlock & rewards', () => {
     expect(ITEM_BY_ID.minuman_berenergi.use?.focus).toBe(60);
     expect(ITEM_BY_ID.minuman_berenergi.use?.maxFocusBoost).toBe(20);
   });
+
+  it('3D NPC handover nodes complete side quests 1 and 3 cleanly', () => {
+    const sq1Done = DIALOGUE.sq_kunci_done_2;
+    const sq3Done = DIALOGUE.sq_cctv_done_2;
+    expect(sq1Done?.effects?.some((e) => e.k === 'quest' && e.id === 'kunci_gudang' && e.state === 'completed')).toBe(true);
+    expect(sq3Done?.effects?.some((e) => e.k === 'quest' && e.id === 'rekaman_cctv' && e.state === 'completed')).toBe(true);
+  });
 });
 
 describe('SaveV2 — maxFocus persistence & legacy compatibility', () => {

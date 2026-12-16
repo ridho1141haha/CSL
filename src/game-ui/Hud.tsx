@@ -14,6 +14,72 @@ import { input } from '../game/input';
 import { anyEnemyWindup, playerCombat } from '../game/combat/combat';
 import { pickActiveQuest, questTargetFor, distanceToTarget, type WaypointTarget } from '../game/waypoint';
 
+const COMBAT_QUICK_PRIORITY = ['perban', 'minuman_berenergi', 'medicine', 'water', 'snack'] as const;
+
+function MiniMap({ target }: { target: WaypointTarget | null }) {
+  const scene = useGame((s) => s.scene);
+  const [pos, setPos] = useState(() => {
+    const p = usePlayer.getState();
+    return { x: p.x, z: p.z, facing: p.facing };
+  });
+  useEffect(() => {
+    let alive = true;
+    const tick = () => {
+      if (!alive) return;
+      const p = usePlayer.getState();
+      setPos((prev) => {
+        const rx = Math.round(p.x);
+        const rz = Math.round(p.z);
+        const rf = Math.round(p.facing * 20) / 20;
+        if (prev.x === rx && prev.z === rz && prev.facing === rf) return prev;
+        return { x: rx, z: rz, facing: rf };
+      });
+    };
+    tick();
+    const id = window.setInterval(tick, 300);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, []);
+
+  if (scene !== 'campus') return null;
+  const deg = (Math.atan2(Math.sin(pos.facing), -Math.cos(pos.facing)) * 180) / Math.PI;
+  return (
+    <button
+      type="button"
+      className="hud-minimap"
+      onClick={() => { audio.click(); useGame.getState().setMode('MAP_MENU'); }}
+      title="Buka Peta SMA Yuson (M)"
+      aria-label="Buka Peta SMA Yuson"
+    >
+      <svg viewBox="-50 -40 100 98" aria-hidden="true">
+        <rect x="-48" y="46" width="96" height="8" fill="#1e2430" />
+        <rect x="-10" y="28" width="34" height="17" fill="#171d29" />
+        <rect x="-44" y="4" width="22" height="22" fill="#102925" stroke="#34d39955" strokeWidth="0.9" />
+        <rect x="-16" y="4" width="32" height="24" fill="#1a2842" stroke="#38bdf877" strokeWidth="1" />
+        <rect x="-4" y="-2" width="8" height="6" fill="#1a2842" stroke="#38bdf855" strokeWidth="0.8" />
+        <rect x="22" y="2" width="12" height="12" fill="#1a2842" stroke="#38bdf866" strokeWidth="0.9" />
+        <rect x="23" y="16" width="16" height="8" fill="#1a2842" stroke="#38bdf866" strokeWidth="0.9" />
+        <rect x="24" y="-16" width="20" height="14" fill="#23203d" stroke="#a78bfa77" strokeWidth="0.9" />
+        <rect x="26" y="26" width="16" height="16" fill="#191e28" stroke="#64748b55" strokeWidth="0.8" />
+        <rect x="-6" y="-30" width="24" height="18" fill="#2a161b" stroke="#f8717166" strokeWidth="0.9" />
+        <rect x="-46" y="-36" width="20" height="18" fill="#2a161b" stroke="#f8717166" strokeWidth="0.9" />
+        {target && (
+          <>
+            <line x1={pos.x} y1={pos.z} x2={target.pos[0]} y2={target.pos[1]} stroke="#f59e0b88" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
+            <circle cx={target.pos[0]} cy={target.pos[1]} r="3.2" fill="#f59e0b" />
+          </>
+        )}
+        <g transform={`translate(${pos.x}, ${pos.z}) rotate(${deg})`}>
+          <polygon points="0,-5.5 3.4,3.6 0,1.6 -3.4,3.6" fill="#fbbf24" stroke="#090b10" strokeWidth="0.8" />
+        </g>
+      </svg>
+      <span className="mm-tag"><kbd>M</kbd> PETA</span>
+    </button>
+  );
+}
+
 // v0.10.0: live objective distance for the HUD mission card. Polls (400ms,
 // getState-based) instead of per-frame store subscriptions — position changes
 // every frame but the readout only needs meter-ish resolution.
@@ -160,6 +226,8 @@ export function Hud() {
         </div>
       )}
 
+      {gameMode === 'GAMEPLAY' && <MiniMap target={target} />}
+
       {(gameMode === 'GAMEPLAY' || gameMode === 'COMBAT') && (
         <div className="fp-crosshair" />
       )}
@@ -243,7 +311,6 @@ export function CombatHud() {
   const invItems = useInventory((s) => s.items);
 
   // Quick-use consumables selama combat (tombol [1] / [2] atau klik)
-  const COMBAT_QUICK_PRIORITY = ['perban', 'minuman_berenergi', 'medicine', 'perban_roti', 'water', 'snack'] as const;
   const quickItems = COMBAT_QUICK_PRIORITY
     .filter((id) => invItems.includes(id))
     .slice(0, 2)

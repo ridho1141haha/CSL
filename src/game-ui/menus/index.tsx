@@ -289,6 +289,9 @@ export function InventoryPanel() {
             <strong>{item.name}</strong>
             <span className={`cat cat-${item.category}`}>{item.category}</span>
             <p>{item.desc}</p>
+            {item.category === 'equipment' && (
+              <span className="eq-passive">PASIF AKTIF · +5 ATK</span>
+            )}
             {item.use && <button onClick={() => useItem(item.id)}>GUNAKAN</button>}
           </div>
         ))}
@@ -310,23 +313,6 @@ export function InventoryPanel() {
 //   - tag header mengikuti scene (GND / ROOF / GUDANG), bukan statis GND
 const SCENE_TAG: Record<string, string> = { campus: 'GND', rooftop: 'ROOF', warehouse: 'GUDANG' };
 const MAP_FLOOR_RX = /\s*\(Lantai (\d+)\)$/;
-
-type MapFootprint = { x0: number; z0: number; x1: number; z1: number; kind: 'bldg' | 'road' | 'ring' | 'path' };
-// Footprint dalam koordinat dunia kampus (lihat game/world/CampusWorld.tsx).
-const MAP_FOOTPRINTS: MapFootprint[] = [
-  { x0: -16, z0: 4, x1: 16, z1: 28, kind: 'bldg' },      // gedung utama
-  { x0: -4, z0: -2, x1: 4, z1: 4, kind: 'bldg' },        // tangga belakang
-  { x0: 22, z0: 2, x1: 34, z1: 14, kind: 'bldg' },       // kantin
-  { x0: 23, z0: 16, x1: 39, z1: 24, kind: 'bldg' },      // perpustakaan
-  { x0: 24, z0: -16, x1: 44, z1: -2, kind: 'bldg' },     // gedung B
-  { x0: -46, z0: -36, x1: -26, z1: -18, kind: 'bldg' },  // gudang tua
-  { x0: 26, z0: 26, x1: 42, z1: 42, kind: 'bldg' },      // parkir
-  { x0: -6, z0: -30, x1: 18, z1: -12, kind: 'bldg' },    // gang belakang
-  { x0: -43, z0: 5, x1: -23, z1: 25, kind: 'ring' },     // lapangan
-  { x0: -48, z0: 46, x1: 48, z1: 54, kind: 'road' },     // jalan depan
-  { x0: -10, z0: 28, x1: 24, z1: 44, kind: 'path' },     // halaman utama
-  { x0: 10.75, z0: 0.75, x1: 21.25, z1: 5.35, kind: 'path' }, // lorong kantin (v0.12.0)
-];
 
 export function MapPanel() {
   // zustand v5: object-literal selectors create a new snapshot every poll and
@@ -360,7 +346,9 @@ export function MapPanel() {
     };
   }, []);
   const { px, pz, facing } = pos;
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const sceneId = useGame((s) => s.scene);
+  const sceneLoading = useGame((s) => s.sceneLoading);
   const visited = useGame((s) => s.visitedZones);
   const currentZone = useGame((s) => s.currentZone);
   const quests = useQuests((s) => s.quests);
@@ -373,19 +361,19 @@ export function MapPanel() {
     : null;
   const targetDist = target ? Math.round(distanceToTarget(target, px, pz)) : 0;
 
-  // scene-local coords → map panel coords (top = minZ / north)
-  const toMap = (x: number, z: number): [string, string] => [
-    `${50 + ((x - (b.minX + b.maxX) / 2) / (b.maxX - b.minX)) * 46}%`,
-    `${50 + ((z - (b.minZ + b.maxZ) / 2) / (b.maxZ - b.minZ)) * 44}%`,
+  // scene-local coords → normalized 0..100 map coords (top = minZ / north)
+  const toMapNum = (x: number, z: number): [number, number] => [
+    50 + ((x - (b.minX + b.maxX) / 2) / (b.maxX - b.minX)) * 46,
+    50 + ((z - (b.minZ + b.maxZ) / 2) / (b.maxZ - b.minZ)) * 44,
   ];
-
-  // v0.12.0: blueprint layer — footprint gedung/jalan/jalur (kampus) supaya
-  // overlay peta terbaca sebagai DENAH sekolah, bukan kumpulan titik lepas.
-  // (feedback user: "ui/overlay map")
-  const toRect = (f: MapFootprint) => {
-    const [l, t] = toMap(f.x0, f.z0);
-    const [r, bm] = toMap(f.x1, f.z1);
-    return { left: l, top: t, width: `calc(${r} - ${l})`, height: `calc(${bm} - ${t})` };
+  const toMap = (x: number, z: number): [string, string] => {
+    const [nx, nz] = toMapNum(x, z);
+    return [`${nx}%`, `${nz}%`];
+  };
+  const svgRect = (x0: number, z0: number, x1: number, z1: number) => {
+    const [lx, ty] = toMapNum(x0, z0);
+    const [rx, by] = toMapNum(x1, z1);
+    return { x: lx, y: ty, width: Math.max(0.1, rx - lx), height: Math.max(0.1, by - ty) };
   };
 
   // group zones that share a center so stacked floors don't overlap:
@@ -411,13 +399,28 @@ export function MapPanel() {
   const visitedInScene = def.zones.filter((z) => visited.includes(z.id)).length;
   // facing = atan2(dx, dz) (model forward +z) → compass clockwise from north(-z)
   const headingDeg = (Math.atan2(Math.sin(facing), -Math.cos(facing)) * 180) / Math.PI;
+  const selectedZone = selectedZoneId ? def.zones.find((z) => z.id === selectedZoneId) ?? null : null;
+  const selectedDist = selectedZone
+    ? Math.round(Math.hypot(selectedZone.center[0] - px, selectedZone.center[1] - pz))
+    : 0;
+  const [renMx, renMy] = toMapNum(px, pz);
+  const tgtMap = target ? toMapNum(target.pos[0], target.pos[1]) : null;
+
+  const teleportToZone = (zone: (typeof def.zones)[number]) => {
+    const g = useGame.getState();
+    if (sceneId !== 'campus' || g.sceneLoading) return;
+    audio.click();
+    g.setMode('GAMEPLAY');
+    g.requestScene('campus', [zone.center[0], zone.center[1] + 1.2]);
+    g.notify(`Fast travel: ${zone.label}`, 'info');
+  };
 
   return (
     <div className="map-wrap">
       <section className="map-panel panel-cut">
         <div className="map-head">
           <span className="mh-tag">MAP // {SCENE_TAG[sceneId] ?? 'GND'}</span>
-          <b>{sceneId === 'campus' ? 'BLUEPRINT LINGKUNGAN SEKOLAH' : def.label.toUpperCase()}</b>
+          <b>{sceneId === 'campus' ? 'PETA DENAH SMA YUSON' : def.label.toUpperCase()}</b>
           <span className="right">
             <span className="chip">ZONA: {def.zones.length}</span>
             <span className="chip chip-cyan">DIKUNJUNGI: {visitedInScene}</span>
@@ -425,24 +428,93 @@ export function MapPanel() {
         </div>
         <div className="map-grid">
           {activeQuest && <div className="map-objective">OBJEKTIF: {activeQuest.objective}</div>}
-          {sceneId === 'campus' && MAP_FOOTPRINTS.map((f, i) => (
-            <i key={`bp${i}`} className={`map-bp map-bp-${f.kind}`} style={toRect(f)} />
-          ))}
+          <div className="map-compass" aria-hidden="true"><span>U</span><i>▲</i></div>
+          <div className="map-scale" aria-hidden="true"><i /><span>10M</span></div>
+
+          <svg className="map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <pattern id="mapHazard" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="3" stroke="#f59e0b33" strokeWidth="0.7" />
+              </pattern>
+            </defs>
+            {sceneId === 'campus' ? (
+              <>
+                {/* Jalan Depan + Marka + Zebra Cross */}
+                <rect {...svgRect(-48, 46, 48, 54)} className="msvg-road" />
+                <line x1={toMapNum(-46, 50)[0]} y1={toMapNum(-46, 50)[1]} x2={toMapNum(46, 50)[0]} y2={toMapNum(46, 50)[1]} className="msvg-road-dash" />
+                <rect {...svgRect(4.5, 46.5, 9.5, 53.5)} className="msvg-zebra" />
+
+                {/* Pagar Depan + Bukaan Gerbang */}
+                <line x1={toMapNum(-48, 45.95)[0]} y1={toMapNum(-48, 45.95)[1]} x2={toMapNum(4, 45.95)[0]} y2={toMapNum(4, 45.95)[1]} className="msvg-fence" />
+                <line x1={toMapNum(10, 45.95)[0]} y1={toMapNum(10, 45.95)[1]} x2={toMapNum(48, 45.95)[0]} y2={toMapNum(48, 45.95)[1]} className="msvg-fence" />
+
+                {/* Halaman Utama + Tiang Bendera + Lorong Kantin */}
+                <rect {...svgRect(-10, 28, 24, 45)} className="msvg-plaza" />
+                <circle cx={toMapNum(7, 36)[0]} cy={toMapNum(7, 36)[1]} r="0.9" className="msvg-flag" />
+                <rect {...svgRect(10.75, 0.75, 21.25, 5.35)} className="msvg-plaza" />
+
+                {/* Lapangan Olahraga + Garis Tengah + Lingkaran */}
+                <rect {...svgRect(-44, 4, -22, 26)} className="msvg-field" />
+                <line x1={toMapNum(-44, 15)[0]} y1={toMapNum(-44, 15)[1]} x2={toMapNum(-22, 15)[0]} y2={toMapNum(-22, 15)[1]} className="msvg-field-line" />
+                <ellipse cx={toMapNum(-33, 15)[0]} cy={toMapNum(-33, 15)[1]} rx="3.4" ry="3.2" className="msvg-field-line" />
+
+                {/* Gedung Utama + Sekat Ruang (Kelas 12-B / Lobi / Ruang Guru) */}
+                <rect {...svgRect(-16, 4, 16, 28)} className="msvg-bldg" />
+                <line x1={toMapNum(-16, 16)[0]} y1={toMapNum(-16, 16)[1]} x2={toMapNum(16, 16)[0]} y2={toMapNum(16, 16)[1]} className="msvg-room-div" />
+                <line x1={toMapNum(0, 4)[0]} y1={toMapNum(0, 4)[1]} x2={toMapNum(0, 16)[0]} y2={toMapNum(0, 16)[1]} className="msvg-room-div" />
+                <rect {...svgRect(-4, -2, 4, 4)} className="msvg-bldg-sec" />
+
+                {/* Kantin, Perpustakaan, Gedung B */}
+                <rect {...svgRect(22, 2, 34, 14)} className="msvg-bldg" />
+                <rect {...svgRect(23, 16, 39, 24)} className="msvg-bldg" />
+                <rect {...svgRect(24, -16, 44, -2)} className="msvg-bldg-accent" />
+
+                {/* Area Parkir + Garis Slot */}
+                <rect {...svgRect(26, 26, 42, 42)} className="msvg-parking" />
+                {[29, 32, 35, 38].map((pxLine) => (
+                  <line
+                    key={pxLine}
+                    x1={toMapNum(pxLine, 27.5)[0]}
+                    y1={toMapNum(pxLine, 27.5)[1]}
+                    x2={toMapNum(pxLine, 33)[0]}
+                    y2={toMapNum(pxLine, 33)[1]}
+                    className="msvg-room-div"
+                  />
+                ))}
+
+                {/* Gang Belakang & Gudang Tua (Zona Rawan) */}
+                <rect {...svgRect(-6, -30, 18, -12)} className="msvg-danger" />
+                <rect {...svgRect(-46, -36, -26, -18)} className="msvg-danger" />
+              </>
+            ) : (
+              <rect {...svgRect(b.minX + 1, b.minZ + 1, b.maxX - 1, b.maxZ - 1)} className="msvg-bldg" />
+            )}
+
+            {/* Garis rute aktif dari Ren ke Tujuan */}
+            {tgtMap && (
+              <line x1={renMx} y1={renMy} x2={tgtMap[0]} y2={tgtMap[1]} className="map-route-line" />
+            )}
+          </svg>
+
           {zoneGroups.flat().map(({ zone, offset }) => {
             const [left, top] = toMap(zone.center[0], zone.center[1]);
             const fl = zone.label.match(MAP_FLOOR_RX);
             const name = zone.label.replace(MAP_FLOOR_RX, '');
             const isCurrent = zone.id === currentZone;
             const isTarget = target?.zoneId === zone.id;
+            const isSelected = zone.id === selectedZoneId;
             return (
-              <span
+              <button
                 key={zone.id}
-                className={`node ${visited.includes(zone.id) ? '' : 'unvisited'} ${isCurrent ? 'current' : ''} ${isTarget ? 'target' : ''}`}
+                type="button"
+                className={`node ${visited.includes(zone.id) ? '' : 'unvisited'} ${isCurrent ? 'current' : ''} ${isTarget ? 'target' : ''} ${isSelected ? 'selected' : ''}`}
                 style={{ left, top, transform: `translate(-50%, calc(-50% + ${offset}px))` }}
+                onClick={() => { audio.click(); setSelectedZoneId(zone.id); }}
+                title={`Pilih zona ${zone.label}`}
               >
                 {name.toUpperCase()}
                 {fl && <em className="fl">L{fl[1]}</em>}
-              </span>
+              </button>
             );
           })}
           {target && (
@@ -463,6 +535,24 @@ export function MapPanel() {
             <div className="ms-target-loc">{target.label.toUpperCase()} · {targetDist} M</div>
           )}
         </div>
+        {selectedZone && (
+          <div className="panel-cut ms-selected">
+            <span className="ms-title">// ZONA DIPILIH</span>
+            <div className="ms-sel-name">{selectedZone.label.toUpperCase()}</div>
+            <div className="ms-row"><span>JARAK</span><b>{selectedDist} M</b></div>
+            <div className="ms-row"><span>STATUS</span><b>{visited.includes(selectedZone.id) ? 'DIKUNJUNGI' : 'BELUM DIJELAJAH'}</b></div>
+            {sceneId === 'campus' && !selectedZone.y && (
+              <button
+                type="button"
+                className="ms-tp-btn"
+                disabled={sceneLoading}
+                onClick={() => teleportToZone(selectedZone)}
+              >
+                TELEPORT KE ZONA INI
+              </button>
+            )}
+          </div>
+        )}
         <div className="panel-cut">
           <span className="ms-title">// VEKTOR NAVIGASI</span>
           <div className="ms-row"><span>SCENE</span><b>{def.label.toUpperCase()}</b></div>
@@ -478,6 +568,7 @@ export function MapPanel() {
             <span className="chip chip-cyan">ZONA DIKUNJUNGI</span>
             <span className="chip">BELUM DIJELAJAH</span>
           </div>
+          <p className="hint" style={{ marginTop: 8 }}>Klik nama zona di peta untuk melihat detail atau teleport cepat.</p>
         </div>
         {sceneId !== 'campus' && <p className="hint">Kembali ke kampus lewat pintu bertanda di scene ini.</p>}
       </aside>

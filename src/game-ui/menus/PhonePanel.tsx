@@ -376,6 +376,7 @@ export function PhonePanel() {
 
   // ---- Side Quest 1 Actions (Pak Budi) ----
   const handleSq1Stealth = () => {
+    if (sq1Found || sq1Done) return;
     audio.click();
     applyEffects([
       { k: 'quest', id: 'kunci_gudang', state: 'active', silent: true },
@@ -385,6 +386,7 @@ export function PhonePanel() {
   };
 
   const handleSq1Handover = () => {
+    if (sq1Done) return;
     audio.click();
     applyEffects([
       { k: 'quest', id: 'kunci_gudang', state: 'completed' },
@@ -397,7 +399,7 @@ export function PhonePanel() {
 
   // ---- Side Quest 2 Actions (Dion) ----
   const handleSq2Gertak = () => {
-    if (!hasHighGrade) return;
+    if (sq2Done || !hasHighGrade) return;
     audio.click();
     applyEffects([
       { k: 'quest', id: 'bekas_luka_dion', state: 'completed' },
@@ -410,7 +412,7 @@ export function PhonePanel() {
   };
 
   const handleSq2Fight = () => {
-    if (!isActionRoute) return;
+    if (sq2Done || !isActionRoute) return;
     audio.hit();
     applyEffects([
       { k: 'quest', id: 'bekas_luka_dion', state: 'completed' },
@@ -424,6 +426,7 @@ export function PhonePanel() {
 
   // ---- Side Quest 3 Actions (Siti — QTE Dobrak Pintu) ----
   const handleSq3QteTap = () => {
+    if (sq3Done) return;
     audio.hit();
     const next = Math.min(100, qteProgress + 22);
     if (next >= 100) {
