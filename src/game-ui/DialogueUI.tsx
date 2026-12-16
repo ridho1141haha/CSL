@@ -38,6 +38,7 @@ export function DialogueUI({ cinematic }: { cinematic: boolean }) {
   const [shown, setShown] = useState(0);
   const cps = useSettings((s) => s.typewriterCps);
   const subtitleScale = useSettings((s) => s.subtitleScale); // v0.10.0
+  const reducedMotion = useSettings((s) => s.reducedMotion);
   const typing = useRef<number | null>(null);
 
   const text = node?.text ?? '';
@@ -143,7 +144,6 @@ export function DialogueUI({ cinematic }: { cinematic: boolean }) {
   const color = PORTRAIT_COLORS[portraitKey] ?? NPC_BY_ID[portraitKey]?.color ?? '#94a3b8';
   const role = NPC_BY_ID[portraitKey]?.role ?? (speaker === 'NARATOR' ? 'NARASI' : 'SMA YUSON');
   const initial = speaker === 'NARATOR' ? '◆' : speaker[0];
-  const reducedMotion = useSettings((s) => s.reducedMotion);
   const cinProfile = resolveCinematicProfile({
     nodeId,
     emotion: node.emotion,

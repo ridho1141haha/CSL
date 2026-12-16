@@ -125,23 +125,22 @@ function Student({ home, wander, color, seed, outfitTint }: { home: [number, num
 }
 
 const CLASSROOM_SEATS: { pos: [number, number]; color: string; female: boolean }[] = [
-  { pos: [-10.2, 6.6], color: '#475569', female: false },
-  { pos: [-7.0, 6.6], color: '#64748b', female: true },
-  { pos: [-4.2, 6.6], color: '#5b6b7a', female: false },
-  { pos: [-10.2, 8.8], color: '#6b7280', female: true },
-  { pos: [-7.0, 8.8], color: '#52606d', female: false },
-  { pos: [-4.2, 8.8], color: '#4b5563', female: true },
-  { pos: [-10.2, 11.0], color: '#64748b', female: false },
-  { pos: [-7.2, 11.0], color: '#475569', female: true },
+  { pos: [-9.48, 6.3], color: '#475569', female: false },
+  { pos: [-6.68, 6.3], color: '#64748b', female: true },
+  { pos: [-3.88, 6.3], color: '#5b6b7a', female: false },
+  { pos: [-9.48, 8.8], color: '#6b7280', female: true },
+  { pos: [-6.68, 8.8], color: '#52606d', female: false },
+  { pos: [-3.88, 8.8], color: '#4b5563', female: true },
+  { pos: [-9.48, 11.3], color: '#64748b', female: false },
+  { pos: [-6.68, 11.3], color: '#475569', female: true },
 ];
 
 function SeatedClassmate({ pos, color, female }: { pos: [number, number]; color: string; female: boolean }) {
   const anim = useRef(makeAnim());
   anim.current.sit = true;
   anim.current.speed = 0;
-  const yaw = Math.atan2(-14.5 - pos[0], 9.0 - pos[1]);
   return (
-    <group position={[pos[0], 0.03, pos[1]]} rotation={[0, yaw, 0]} scale={0.95}>
+    <group position={[pos[0], 0.03, pos[1]]} rotation={[0, -Math.PI / 2, 0]} scale={0.95}>
       <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} modelId={female ? 'npc_female' : 'npc_male'} />
     </group>
   );

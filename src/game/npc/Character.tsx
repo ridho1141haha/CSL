@@ -514,9 +514,15 @@ export function Figure(props: Props) {
 
     const stanceMask = 1 - Math.max(p.sit, p.crouch);
 
+    const sitYOffset = isVrm && actions['sit'] ? 0.04 : -0.1;
     g.position.y = THREE.MathUtils.lerp(
       g.position.y,
-      -0.18 * p.sit - 0.28 * p.crouch,
+      sitYOffset * p.sit - 0.28 * p.crouch,
+      1 - Math.exp(-10 * dt),
+    );
+    g.position.z = THREE.MathUtils.lerp(
+      g.position.z,
+      -0.08 * p.sit,
       1 - Math.exp(-10 * dt),
     );
 

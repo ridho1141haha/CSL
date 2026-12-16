@@ -318,14 +318,14 @@ export type OpeningCast = {
 // Kantin: meja bisik-bisik (25.5, 5), meja Ren (29.5, 7), pintu barat x 22.
 const arisDesk: StorySpot = { pos: [-4.0, 11.3], face: [-5.5, 12.3] };
 const classMates: StorySpot[] = [
-  { pos: [-10.2, 6.6], face: [-14.5, 9.0], sit: true },
-  { pos: [-7.0, 6.6], face: [-14.5, 9.0], sit: true },
-  { pos: [-4.2, 6.6], face: [-14.5, 9.0], sit: true },
-  { pos: [-10.2, 8.8], face: [-14.5, 9.0], sit: true },
-  { pos: [-7.0, 8.8], face: [-14.5, 9.0], sit: true },
-  { pos: [-4.2, 8.8], face: [-14.5, 9.0], sit: true },
-  { pos: [-10.2, 11.0], face: [-14.5, 9.0], sit: true },
-  { pos: [-7.2, 11.0], face: [-14.5, 9.0], sit: true },
+  { pos: [-9.48, 6.3], face: [-14.5, 6.3], sit: true },
+  { pos: [-6.68, 6.3], face: [-14.5, 6.3], sit: true },
+  { pos: [-3.88, 6.3], face: [-14.5, 6.3], sit: true },
+  { pos: [-9.48, 8.8], face: [-14.5, 8.8], sit: true },
+  { pos: [-6.68, 8.8], face: [-14.5, 8.8], sit: true },
+  { pos: [-3.88, 8.8], face: [-14.5, 8.8], sit: true },
+  { pos: [-9.48, 11.3], face: [-14.5, 11.3], sit: true },
+  { pos: [-6.68, 11.3], face: [-14.5, 11.3], sit: true },
 ];
 const whisperers: StorySpot[] = [
   { pos: [24.65, 5.0], face: [26.2, 4.4] },
