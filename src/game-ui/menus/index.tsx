@@ -264,18 +264,21 @@ export function QuestsPanel() {
 
 export function InventoryPanel() {
   const items = useInventory((s) => s.items);
-  const [filter, setFilter] = useState<'all' | 'consumable' | 'quest' | 'key' | 'misc'>('all');
+  const [filter, setFilter] = useState<'all' | 'consumable' | 'equipment' | 'quest' | 'key' | 'misc'>('all');
   const shown = items.map((id) => ITEM_BY_ID[id]).filter(Boolean).filter((i) => filter === 'all' || i.category === filter);
   const useItem = (id: string) => {
     const item = ITEM_BY_ID[id];
     if (!item?.use) return;
+    if (item.use.maxFocusBoost) {
+      usePlayer.getState().boostMaxFocus(item.use.maxFocusBoost);
+    }
     applyEffects([{ k: 'hp', delta: item.use.hp ?? 0 }, { k: 'stat', stat: 'focus', delta: item.use.focus ?? 0 }, { k: 'item', id, remove: true }]);
     audio.click();
   };
   return (
     <div className="inventory-panel">
       <div className="inv-filters">
-        {(['all', 'consumable', 'quest', 'key', 'misc'] as const).map((f) => (
+        {(['all', 'consumable', 'equipment', 'quest', 'key', 'misc'] as const).map((f) => (
           <button key={f} className={filter === f ? 'active' : ''} onClick={() => { setFilter(f); audio.click(); }}>{f.toUpperCase()}</button>
         ))}
       </div>

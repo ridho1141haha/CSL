@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../../stores/gameStore';
 import { usePlayer } from '../../stores/playerStore';
 import { useStats } from '../../stores/statsStore';
@@ -11,10 +11,18 @@ import { HIDDEN_EVENTS } from '../../data/hiddenEvents';
 import { isDiscovered, HIDDEN_EVENT_COUNT } from '../../game/systems/hiddenEvents';
 import { relLabel } from '../../game/systems/relationship';
 import { clockLabel, DAYS, formatHhmm, periodFor } from '../../game/systems/time';
+import { applyEffects } from '../../game/systems/effects';
 import { pickActiveQuest } from '../../game/waypoint';
 import { audio } from '../../game/audio';
 
 type PhoneApp = 'home' | 'messages' | 'contacts' | 'schedule' | 'notes';
+
+type PhoneBubble = {
+  sender: 'them' | 'me' | 'sys';
+  label?: string;
+  text: string;
+  time: string;
+};
 
 type PhoneThread = {
   id: string;
@@ -24,8 +32,10 @@ type PhoneThread = {
   time: string;
   unread: boolean;
   unknown?: boolean;
+  sideQuestBadge?: string;
+  sideQuestDone?: boolean;
   preview: string;
-  bubbles: { sender: 'them' | 'me'; text: string; time: string }[];
+  bubbles: PhoneBubble[];
 };
 
 const SCHOOL_TIMETABLE = [
@@ -37,7 +47,109 @@ const SCHOOL_TIMETABLE = [
 ];
 
 function buildStoryThreads(chapter: number, route: string | null, flags: string[]): PhoneThread[] {
-  const sitiBubbles: PhoneThread['bubbles'] = [
+  const sq1Found = flags.includes('kunci_gudang_found');
+  const sq1Done = flags.includes('kunci_gudang_handed');
+  const sq2Gertak = flags.includes('bekas_luka_dion_gertak');
+  const sq2Fight = flags.includes('bekas_luka_dion_fight');
+  const sq2Done = flags.includes('bekas_luka_dion_done') || sq2Gertak || sq2Fight;
+  const sq3Done = flags.includes('rekaman_cctv_handed');
+
+  // ---- PAK BUDI (SIDE QUEST 1: Perlengkapan Latihan yang Terkunci) ----
+  const budiBubbles: PhoneBubble[] = [
+    {
+      sender: 'sys',
+      text: 'SIDE QUEST 1 · Perlengkapan Latihan yang Terkunci (Lorong Lapangan → Gudang Olahraga Tua)',
+      time: '09:18',
+    },
+    {
+      sender: 'them',
+      text: '(Menghela napas sambil memeriksa gantungan kuncinya) Ren, sempat lihat kunci gudang olahraga yang ada pita merahnya, nggak? Tadi pagi masih ditaruh di meja piket, tahu-tahu raib.',
+      time: '09:18',
+    },
+    {
+      sender: 'me',
+      text: 'Jangan-jangan kebawa anak-anak yang tadi bolos lewat lorong belakang, Pak?',
+      time: '09:19',
+    },
+    {
+      sender: 'them',
+      text: 'Bapak juga curiganya ke sana, pasti dibawa nongkrong ke arah parkiran tua. Bapak masih harus ngawas kelas sebelah. Kalau kamu sempat, tolong bantu cek ke sekitar parkiran ya—ambil kalau pas lagi sepi aja, jangan sampai ribut.',
+      time: '09:20',
+    },
+  ];
+  if (sq1Found) {
+    budiBubbles.push({
+      sender: 'sys',
+      text: 'Ren menyusup ke area parkiran tua saat anak-anak tongkrongan sedang pergi dan mengambil kunci di atas tembok.',
+      time: '09:32',
+    });
+  }
+  if (sq1Done) {
+    budiBubbles.push(
+      {
+        sender: 'me',
+        text: '(Menyerahkan kunci) Ini kuncinya, Pak. Tadi kegeletak di atas tembok dekat parkiran tua.',
+        time: '09:34',
+      },
+      {
+        sender: 'them',
+        text: 'Wah, ketemu juga akhirnya! Makasih banyak ya, Ren. Kebetulan di gudang ada sarung tinju cadangan yang masih bagus banget—bawa aja buat kamu pakai latihan fisik di rumah.',
+        time: '09:35',
+      },
+    );
+  }
+
+  // ---- DION (SIDE QUEST 2: Bekas Luka Adik Kelas) ----
+  const dionBubbles: PhoneBubble[] = [
+    {
+      sender: 'sys',
+      text: 'SIDE QUEST 2 · Bekas Luka Adik Kelas (Area Belakang Toilet Lantai 1)',
+      time: '12:14',
+    },
+    {
+      sender: 'them',
+      label: 'KROCO 1',
+      text: 'Hah, goceng doang?! Kemarin aja ceban! Mau kacamata lo gue bikin retak lagi kayak minggu lalu?!',
+      time: '12:14',
+    },
+    {
+      sender: 'them',
+      label: 'DION',
+      text: 'S-sumpah sisa uang jajan saya tinggal segitu, Bang...',
+      time: '12:14',
+    },
+  ];
+  if (sq2Gertak) {
+    dionBubbles.push(
+      {
+        sender: 'me',
+        text: 'Tadi anak-anak Bimo nyariin kalian berdua di depan kantin, katanya urusan kemarin belum kelar. Masih mau nongkrong di sini?',
+        time: '12:15',
+      },
+      {
+        sender: 'sys',
+        text: 'Kedua kroco saling pandang panik lalu bergegas pergi.',
+        time: '12:15',
+      },
+    );
+  } else if (sq2Fight) {
+    dionBubbles.push({
+      sender: 'sys',
+      text: 'Ren melangkah maju dan menjatuhkan kedua kroco tersebut dalam hitungan detik.',
+      time: '12:15',
+    });
+  }
+  if (sq2Done) {
+    dionBubbles.push({
+      sender: 'them',
+      label: 'DION',
+      text: '(Merapikan seragamnya dengan gugup) M-makasih banyak, Kak Ren! Saya sering lihat nama Kakak di papan peringkat paralel. Ini... saya selalu bawa kotak P3K kecil di tas sejak minggu lalu. Ambil aja perbannya, Kak, buat jaga-jaga kalau Kakak luka.',
+      time: '12:16',
+    });
+  }
+
+  // ---- SITI (Story + SIDE QUEST 3: Stok Logistik OSIS yang Terjebak) ----
+  const sitiBubbles: PhoneBubble[] = [
     { sender: 'them', text: 'Pagi Ren, sudah sampai sekolah?', time: '07:10' },
     { sender: 'me', text: 'Baru masuk gerbang. Ada apa?', time: '07:11' },
     { sender: 'them', text: 'Jangan lupa formulir OSIS kalau kamu yang bawa.', time: '07:12' },
@@ -56,8 +168,44 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
       time: '13:40',
     });
   }
+  sitiBubbles.push(
+    {
+      sender: 'sys',
+      text: 'SIDE QUEST 3 · Stok Logistik OSIS yang Terjebak (Ruang Logistik / Arsip OSIS Lantai 2 · Khusus Rute Aksi)',
+      time: '14:10',
+    },
+    {
+      sender: 'them',
+      text: 'Ren, bantuin gue bentar dong. Pintu ruang logistik OSIS macet parah nih, lubang kuncinya sengaja disumbat lem sama kroconya Bimo. Padahal flashdisk rekaman lama sama kotak logistik OSIS buat acara besok masih kekunci di dalem.',
+      time: '14:10',
+    },
+    {
+      sender: 'me',
+      text: 'Berarti gak bisa dibuka pake kunci cadangan? Harus dibuka paksa?',
+      time: '14:11',
+    },
+    {
+      sender: 'them',
+      text: 'Iya, atau lu coba cari celah lewat ventilasi samping. Tolong banget, Ren—kalau gak kebuka hari ini, jadwal OSIS bakal berantakan.',
+      time: '14:12',
+    },
+  );
+  if (sq3Done) {
+    sitiBubbles.push(
+      {
+        sender: 'me',
+        text: '(Menyerahkan kotak logistik dan flashdisk ke meja Siti) Nih. Pintunya udah kebuka, barang-barang di dalem masih aman semua.',
+        time: '14:22',
+      },
+      {
+        sender: 'them',
+        text: '(Tersenyum lega) Gila, gercep banget. Lu emang paling bisa diandelin, Ren. Nih, ambil aja beberapa botol minuman berenergi dari stok logistik OSIS—kelihatan lu butuh tenaga ekstra buat ngadepin anak-anak Bimo belakangan ini.',
+        time: '14:23',
+      },
+    );
+  }
 
-  const arisBubbles: PhoneThread['bubbles'] = [
+  const arisBubbles: PhoneBubble[] = [
     { sender: 'them', text: 'Ren, buku catatan aku titipin ya kalau ada kuis.', time: '06:58' },
     { sender: 'me', text: 'Aman, nanti aku bawa ke kelas.', time: '06:59' },
   ];
@@ -76,7 +224,7 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
     });
   }
 
-  const unknownBubbles: PhoneThread['bubbles'] = [
+  const unknownBubbles: PhoneBubble[] = [
     { sender: 'them', text: 'Kami melihatmu di gerbang. Hati-hati di jalan pulang.', time: '06:46' },
   ];
   if (chapter >= 2) {
@@ -96,14 +244,40 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
     });
   }
 
-  const threads: PhoneThread[] = [
+  return [
+    {
+      id: 'budi',
+      from: 'Pak Budi',
+      role: 'Guru Olahraga / Guru Piket',
+      color: '#0ea5e9',
+      time: budiBubbles[budiBubbles.length - 1].time,
+      unread: !sq1Done,
+      sideQuestBadge: sq1Done ? 'SQ 1 · SELESAI' : 'SIDE QUEST 1',
+      sideQuestDone: sq1Done,
+      preview: budiBubbles[budiBubbles.length - 1].text,
+      bubbles: budiBubbles,
+    },
+    {
+      id: 'dion',
+      from: 'Dion',
+      role: 'Murid Kelas 10',
+      color: '#f59e0b',
+      time: dionBubbles[dionBubbles.length - 1].time,
+      unread: !sq2Done,
+      sideQuestBadge: sq2Done ? 'SQ 2 · SELESAI' : 'SIDE QUEST 2',
+      sideQuestDone: sq2Done,
+      preview: dionBubbles[dionBubbles.length - 1].text,
+      bubbles: dionBubbles,
+    },
     {
       id: 'siti',
       from: 'Siti',
-      role: 'Sekretaris OSIS',
+      role: 'Ketua OSIS',
       color: '#10b981',
       time: sitiBubbles[sitiBubbles.length - 1].time,
-      unread: true,
+      unread: !sq3Done,
+      sideQuestBadge: sq3Done ? 'SQ 3 · SELESAI' : 'SIDE QUEST 3',
+      sideQuestDone: sq3Done,
       preview: sitiBubbles[sitiBubbles.length - 1].text,
       bubbles: sitiBubbles,
     },
@@ -129,38 +303,21 @@ function buildStoryThreads(chapter: number, route: string | null, flags: string[
       bubbles: unknownBubbles,
     },
   ];
-
-  if (chapter >= 2) {
-    threads.push({
-      id: 'budi',
-      from: 'Pak Budi',
-      role: 'Wali Kelas 12-B',
-      color: '#0ea5e9',
-      time: '09:30',
-      unread: chapter >= 2 && !flags.includes('pts_quiz_done'),
-      preview: 'Ren, pastikan persiapan PTS aman. Kalau ada kendala di sekolah, lapor ke Bapak.',
-      bubbles: [
-        {
-          sender: 'them',
-          text: 'Ren, pastikan persiapan PTS aman. Kalau ada kendala di sekolah, lapor ke Bapak.',
-          time: '09:30',
-        },
-      ],
-    });
-  }
-
-  return threads;
 }
 
 export function PhonePanel() {
   const [app, setApp] = useState<PhoneApp>('home');
   const [threadId, setThreadId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
+  const [qteActive, setQteActive] = useState(false);
+  const [qteProgress, setQteProgress] = useState(0);
+
   const clock = useGame((s) => s.clock);
   const zone = useGame((s) => s.currentZone);
   const hp = usePlayer((s) => Math.round(s.hp));
   const maxHp = usePlayer((s) => s.maxHp);
   const focus = usePlayer((s) => Math.round(s.focus));
+  const maxFocus = usePlayer((s) => s.maxFocus);
   const academic = useStats((s) => s.academic);
   const chapter = useStory((s) => s.chapter);
   const route = useStory((s) => s.route);
@@ -173,6 +330,25 @@ export function PhonePanel() {
     [chapter, route, flags],
   );
 
+  // QTE decay timer for Side Quest 3 (Dobrak Pintu / Paksa Masuk)
+  useEffect(() => {
+    if (!qteActive) return;
+    const id = window.setInterval(() => {
+      setQteProgress((prev) => Math.max(0, prev - 5));
+    }, 160);
+    return () => window.clearInterval(id);
+  }, [qteActive]);
+
+  const sq1Found = flags.includes('kunci_gudang_found');
+  const sq1Done = flags.includes('kunci_gudang_handed');
+  const sq2Done =
+    flags.includes('bekas_luka_dion_done') ||
+    flags.includes('bekas_luka_dion_gertak') ||
+    flags.includes('bekas_luka_dion_fight');
+  const sq3Done = flags.includes('rekaman_cctv_handed');
+  const isActionRoute = route === 'resistance' || flags.includes('defended_aris');
+  const hasHighGrade = academic >= 75;
+
   const periodInfo = periodFor(clock.minutes);
   const periodText = clockLabel(clock);
   const activeQuest = pickActiveQuest(quests);
@@ -183,13 +359,88 @@ export function PhonePanel() {
   const openApp = (next: PhoneApp) => {
     audio.click();
     setApp(next);
-    if (next !== 'messages') setThreadId(null);
+    if (next !== 'messages') {
+      setThreadId(null);
+      setQteActive(false);
+      setQteProgress(0);
+    }
   };
 
   const openThread = (id: string) => {
     audio.click();
     setThreadId(id);
+    setQteActive(false);
+    setQteProgress(0);
     setReadIds((prev) => ({ ...prev, [id]: true }));
+  };
+
+  // ---- Side Quest 1 Actions (Pak Budi) ----
+  const handleSq1Stealth = () => {
+    audio.click();
+    applyEffects([
+      { k: 'quest', id: 'kunci_gudang', state: 'active', silent: true },
+      { k: 'flag', id: 'kunci_gudang_found' },
+      { k: 'notify', text: 'Kunci gudang olahraga diambil diam-diam dari atas tembok parkiran tua.', kind: 'quest' },
+    ]);
+  };
+
+  const handleSq1Handover = () => {
+    audio.click();
+    applyEffects([
+      { k: 'quest', id: 'kunci_gudang', state: 'completed' },
+      { k: 'flag', id: 'kunci_gudang_handed' },
+      { k: 'item', id: 'sarung_tinju' },
+      { k: 'rel', target: 'budi', delta: 2 },
+      { k: 'notify', text: 'Hadiah: Sarung Tinju (Equipment · Attack +5 Permanen)', kind: 'quest' },
+    ]);
+  };
+
+  // ---- Side Quest 2 Actions (Dion) ----
+  const handleSq2Gertak = () => {
+    if (!hasHighGrade) return;
+    audio.click();
+    applyEffects([
+      { k: 'quest', id: 'bekas_luka_dion', state: 'completed' },
+      { k: 'flag', id: 'bekas_luka_dion_gertak' },
+      { k: 'flag', id: 'bekas_luka_dion_done' },
+      { k: 'item', id: 'perban' },
+      { k: 'stat', stat: 'diplomacy', delta: 2 },
+      { k: 'notify', text: 'Hadiah: Perban (Consumable · Pulihkan +35 HP)', kind: 'quest' },
+    ]);
+  };
+
+  const handleSq2Fight = () => {
+    if (!isActionRoute) return;
+    audio.hit();
+    applyEffects([
+      { k: 'quest', id: 'bekas_luka_dion', state: 'completed' },
+      { k: 'flag', id: 'bekas_luka_dion_fight' },
+      { k: 'flag', id: 'bekas_luka_dion_done' },
+      { k: 'item', id: 'perban' },
+      { k: 'stat', stat: 'violence', delta: 2 },
+      { k: 'notify', text: 'Hadiah: Perban (Consumable · Pulihkan +35 HP)', kind: 'quest' },
+    ]);
+  };
+
+  // ---- Side Quest 3 Actions (Siti — QTE Dobrak Pintu) ----
+  const handleSq3QteTap = () => {
+    audio.hit();
+    const next = Math.min(100, qteProgress + 22);
+    if (next >= 100) {
+      setQteActive(false);
+      setQteProgress(0);
+      applyEffects([
+        { k: 'quest', id: 'rekaman_cctv', state: 'completed' },
+        { k: 'flag', id: 'rekaman_cctv_found' },
+        { k: 'flag', id: 'rekaman_cctv_handed' },
+        { k: 'item', id: 'minuman_berenergi' },
+        { k: 'stat', stat: 'diplomacy', delta: 3 },
+        { k: 'rel', target: 'siti', delta: 3 },
+        { k: 'notify', text: 'Hadiah: Minuman Berenergi (Pulihkan & Naikkan Stamina)', kind: 'quest' },
+      ]);
+    } else {
+      setQteProgress(next);
+    }
   };
 
   return (
@@ -228,11 +479,11 @@ export function PhonePanel() {
                 <div className="ph-widget">
                   <div className="ph-widget-head">
                     <span>YUSON ID // REN · BAB {chapter}</span>
-                    <b>X-C</b>
+                    <b>12-B</b>
                   </div>
                   <div className="ph-widget-stats">
                     <div><span>HP</span><b className="c-red">{hp}/{maxHp}</b></div>
-                    <div><span>FOKUS</span><b className="c-amber">{focus}</b></div>
+                    <div><span>FOKUS</span><b className="c-amber">{focus}/{maxFocus}</b></div>
                     <div><span>AKADEMIK</span><b className="c-cyan">{academic}</b></div>
                   </div>
                   {activeQuest && (
@@ -295,6 +546,11 @@ export function PhonePanel() {
                         <div className="ph-chat-meta">
                           <div className="ph-chat-top">
                             <b>{t.from}</b>
+                            {t.sideQuestBadge && (
+                              <span className={`ph-sq-pill ${t.sideQuestDone ? 'done' : ''}`}>
+                                {t.sideQuestBadge}
+                              </span>
+                            )}
                             <small>{t.time}</small>
                           </div>
                           <p>{t.preview}</p>
@@ -310,7 +566,7 @@ export function PhonePanel() {
             {app === 'messages' && activeThread && (
               <div className="ph-app-view ph-thread-view">
                 <div className="ph-app-bar">
-                  <button type="button" className="ph-back" onClick={() => { audio.click(); setThreadId(null); }}>‹</button>
+                  <button type="button" className="ph-back" onClick={() => { audio.click(); setThreadId(null); setQteActive(false); setQteProgress(0); }}>‹</button>
                   <span className="ph-av sm" style={{ background: activeThread.color }}>
                     {activeThread.unknown ? '?' : activeThread.from[0]}
                   </span>
@@ -324,15 +580,103 @@ export function PhonePanel() {
                 )}
                 <div className="ph-bubbles">
                   {activeThread.bubbles.map((b, idx) => (
-                    <div key={idx} className={`ph-bubble ${b.sender === 'me' ? 'out' : 'in'}`}>
+                    <div
+                      key={idx}
+                      className={`ph-bubble ${b.sender === 'me' ? 'out' : b.sender === 'sys' ? 'sys' : 'in'}`}
+                    >
+                      {b.label && <span className="ph-bubble-sender">{b.label}</span>}
                       <p>{b.text}</p>
-                      <time>{b.time}</time>
+                      {b.sender !== 'sys' && <time>{b.time}</time>}
                     </div>
                   ))}
                 </div>
-                <div className="ph-composer" aria-hidden="true">
-                  <span>Tidak dapat membalas sekarang…</span>
-                </div>
+
+                {/* Aksi Side Quest 1 — Pak Budi */}
+                {activeThread.id === 'budi' ? (
+                  <div className="ph-sq-actions">
+                    {!sq1Found && (
+                      <button type="button" className="ph-sq-btn primary" onClick={handleSq1Stealth}>
+                        Ambilkan Kunci secara Diam-diam
+                      </button>
+                    )}
+                    {sq1Found && !sq1Done && (
+                      <button type="button" className="ph-sq-btn primary" onClick={handleSq1Handover}>
+                        Serahkan Kunci ke Pak Budi (+Sarung Tinju)
+                      </button>
+                    )}
+                    {sq1Done && (
+                      <div className="ph-sq-done">
+                        Side Quest 1 Selesai · Hadiah: Sarung Tinju (+5 ATK Permanen)
+                      </div>
+                    )}
+                  </div>
+                ) : activeThread.id === 'dion' ? (
+                  /* Aksi Side Quest 2 — Dion */
+                  <div className="ph-sq-actions">
+                    {!sq2Done ? (
+                      <>
+                        <button
+                          type="button"
+                          className="ph-sq-btn primary"
+                          disabled={!hasHighGrade}
+                          onClick={handleSq2Gertak}
+                        >
+                          [Opsi A] Intervensi Gertak {hasHighGrade ? '(Akademik OK)' : `(Butuh Akademik 75 · Kini ${academic})`}
+                        </button>
+                        <button
+                          type="button"
+                          className="ph-sq-btn danger"
+                          disabled={!isActionRoute}
+                          onClick={handleSq2Fight}
+                        >
+                          [Opsi B] Perkelahian Singkat {isActionRoute ? '(Rute Aksi)' : '(Khusus Rute Aksi)'}
+                        </button>
+                      </>
+                    ) : (
+                      <div className="ph-sq-done">
+                        Side Quest 2 Selesai · Hadiah: Perban (Consumable +35 HP)
+                      </div>
+                    )}
+                  </div>
+                ) : activeThread.id === 'siti' ? (
+                  /* Aksi Side Quest 3 — Siti (QTE Dobrak Pintu) */
+                  <div className="ph-sq-actions">
+                    {sq3Done ? (
+                      <div className="ph-sq-done">
+                        Side Quest 3 Selesai · Hadiah: Minuman Berenergi (+Stamina)
+                      </div>
+                    ) : !isActionRoute ? (
+                      <div className="ph-sq-locked">
+                        Side Quest 3 Khusus Rute Aksi (bela Aris / masuk Rute Aksi)
+                      </div>
+                    ) : !qteActive ? (
+                      <button
+                        type="button"
+                        className="ph-sq-btn primary"
+                        onClick={() => {
+                          audio.click();
+                          setQteActive(true);
+                          setQteProgress(18);
+                        }}
+                      >
+                        Dobrak Pintu / Paksa Masuk (QTE)
+                      </button>
+                    ) : (
+                      <div className="ph-qte-box">
+                        <div className="ph-qte-bar">
+                          <span style={{ width: `${qteProgress}%` }} />
+                        </div>
+                        <button type="button" className="ph-sq-btn danger" onClick={handleSq3QteTap}>
+                          DOBRAK PINTU! TAP CEPAT ({qteProgress}%)
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="ph-composer" aria-hidden="true">
+                    <span>Tidak dapat membalas sekarang…</span>
+                  </div>
+                )}
               </div>
             )}
 

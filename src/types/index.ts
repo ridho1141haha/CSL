@@ -134,7 +134,7 @@ export type StudyQuestion = {
 export type QuestState = 'locked' | 'available' | 'active' | 'completed' | 'failed';
 export type QuestType = 'main' | 'side';
 
-export type ItemCategory = 'consumable' | 'quest' | 'key' | 'misc';
+export type ItemCategory = 'consumable' | 'equipment' | 'quest' | 'key' | 'misc';
 
 export type RelationshipDelta = { target: NpcId; delta: number };
 
@@ -314,7 +314,7 @@ export type ItemDef = {
   name: string;
   category: ItemCategory;
   desc: string;
-  use?: { hp?: number; focus?: number };
+  use?: { hp?: number; focus?: number; maxFocusBoost?: number };
 };
 
 export type QuestDef = {

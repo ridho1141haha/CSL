@@ -4,6 +4,7 @@ import { useCombat } from '../../stores/combatStore';
 import { useGame } from '../../stores/gameStore';
 import { useDialogue } from '../../stores/dialogueStore';
 import { useStats } from '../../stores/statsStore';
+import { useInventory } from '../../stores/inventoryStore';
 import { audio } from '../audio';
 import { playerPos, enemyPos, requestShake, camState } from '../runtime';
 import { camForwardAngle } from '../systems/facing';
@@ -247,7 +248,8 @@ export function combatTick(
       a.hitDone = true;
       const cfg = a.heavy ? HEAVY : LIGHT;
       const bonus = player.focus >= 60 ? 3 : 0;
-      const dmg = cfg.dmg + bonus;
+      const gloveBonus = useInventory.getState().has('sarung_tinju') ? 5 : 0;
+      const dmg = cfg.dmg + bonus + gloveBonus;
       let hitAny = false;
       for (const idx of active) {
         const eData = useCombat.getState().enemies[idx];
@@ -303,7 +305,7 @@ export function combatTick(
     }
     if (!playerCombat.block) {
       const fresh = usePlayer.getState();
-      if (fresh.focus < 100) fresh.setFocus(Math.min(100, fresh.focus + FOCUS_REGEN * dt));
+      if (fresh.focus < fresh.maxFocus) fresh.setFocus(Math.min(fresh.maxFocus, fresh.focus + FOCUS_REGEN * dt));
       const speed = input.isDown('run') ? 5.0 : 3.4;
       let ix = 0;
       let iz = 0;
