@@ -7,9 +7,9 @@ const N = (n: DialogueNode) => n;
 // ============================================================================
 
 export const CHAPTER2_NODES: DialogueNode[] = [
-    N({ id: 'ch2_intro_1', speaker: 'NARATOR', portrait: 'narrator', text: 'Lorong tangga menuju kantin belakang, siang hari saat jam istirahat. Dari arah berlawanan, dua anak geng kepercayaan Bimo berjalan santai.', next: 'ch2_intro_2' }),
+    N({ id: 'ch2_intro_1', speaker: 'NARATOR', portrait: 'narrator', text: 'Halaman belakang menuju kantin, siang hari saat jam istirahat. Dari arah berlawanan, dua anak geng kepercayaan Bimo berjalan santai.', next: 'ch2_intro_2' }),
     N({ id: 'ch2_intro_2', speaker: 'NARATOR', portrait: 'narrator', text: 'Aris berjalan terburu-buru membawa tumpukan buku dan botol minuman.', next: 'ch2_intro_3' }),
-    N({ id: 'ch2_intro_3', speaker: 'NARATOR', portrait: 'narrator', text: 'Aris tersandung, botol minumnya terlepas dan menumpahkan air tepat ke sepatu salah satu anak geng Bimo. Buku-buku catatan Aris berserakan di tangga yang basah.', next: 'ch2_intro_4' }),
+    N({ id: 'ch2_intro_3', speaker: 'NARATOR', portrait: 'narrator', text: 'Aris tersandung, botol minumnya terlepas dan menumpahkan air tepat ke sepatu salah satu anak geng Bimo. Buku-buku catatan Aris berserakan di lantai halaman belakang yang basah.', next: 'ch2_intro_4' }),
     N({ id: 'ch2_intro_4', speaker: 'ANAK GENG A', portrait: 'gang', emotion: 'tense', text: 'Woy! Jalan pake mata dong, buta lo?! (Menendang tumpukan buku Aris sampai kotor)', next: 'ch2_intro_5' }),
     N({ id: 'ch2_intro_5', speaker: 'ARIS', portrait: 'aris', emotion: 'worried', text: '(Pucat pasi, berlutut gemetaran) M-maaf… sumpah aku gak sengaja!', next: 'ch2_intro_6' }),
     N({ id: 'ch2_intro_6', speaker: 'ANAK GENG B', portrait: 'gang', emotion: 'tense', text: '(Mencengkeram kerah baju Aris hingga terangkat) Sepatu baru nih! Lo kira minta maaf doang bikin kering?! Tarik ke belakang kantin sekarang!', next: 'ch2_choice' }),

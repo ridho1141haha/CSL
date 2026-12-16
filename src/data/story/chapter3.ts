@@ -10,7 +10,7 @@ const N = (n: DialogueNode) => n;
 export const CHAPTER3_NODES: DialogueNode[] = [
     // ---- Chapter 6 (Aksi): Pendekatan OSIS (Siti) ----
     N({ id: 'ch3_osis_1', speaker: 'NARATOR', portrait: 'narrator', text: 'Perpustakaan sekolah. Siti menghampiri Ren di dekat rak buku — langkah mantap, tanpa basa-basi.', next: 'ch3_osis_2' }),
-    N({ id: 'ch3_osis_2', speaker: 'SITI', portrait: 'siti', emotion: 'firm', text: 'Denger-denger lu beneran ngehajar anak buahnya Bimo di tangga kemarin?', next: 'ch3_osis_3' }),
+    N({ id: 'ch3_osis_2', speaker: 'SITI', portrait: 'siti', emotion: 'firm', text: 'Denger-denger lu beneran ngehajar anak buahnya Bimo di halaman belakang kemarin?', next: 'ch3_osis_3' }),
     N({ id: 'ch3_osis_3', speaker: 'REN', portrait: 'ren', emotion: 'neutral', text: 'Mereka duluan yang nyari ribut. Gue cuma belain buku catatan gue.', next: 'ch3_osis_4' }),
     N({ id: 'ch3_osis_4', speaker: 'SITI', portrait: 'siti', emotion: 'firm', text: 'Nekat juga lu. Satu tongkrongan Bimo udah mulai panas gara-gara itu. Tapi jujur… baru kali ini ada yang berani pasang badan di Yuson.', next: 'ch3_osis_5' }),
     N({ id: 'ch3_osis_5', speaker: 'SITI', portrait: 'siti', emotion: 'firm', text: 'OSIS sebenernya udah lama ngumpulin bukti kasus mereka. Kalau suatu saat lu butuh back-up data, bilang ke gue.', next: 'ch3_osis_6' }),
@@ -42,7 +42,7 @@ export const CHAPTER3_NODES: DialogueNode[] = [
       effects: [
         { k: 'quest', id: 'gang_ambush', state: 'completed' },
         { k: 'quest', id: 'rooftop_meeting', state: 'active' },
-        { k: 'notify', text: 'Tujuan: Temui Bimo — lewat tangga belakang' },
+        { k: 'notify', text: 'Tujuan: Temui Bimo — lewat halaman belakang' },
         { k: 'save' },
       ],
       end: true,

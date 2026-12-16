@@ -95,10 +95,11 @@ function Student({ home, wander, color, seed, outfitTint }: { home: [number, num
         pickWanderTarget(g.position.x, g.position.z);
         pauseRef.current = 0.5;
       } else {
-        const mvx = next.x - g.position.x;
-        const mvz = next.z - g.position.z;
-        g.position.x = next.x;
-        g.position.z = next.z;
+        const safe = resolveWallCollisions({ x: next.x, z: next.z });
+        const mvx = safe.x - g.position.x;
+        const mvz = safe.z - g.position.z;
+        g.position.x = safe.x;
+        g.position.z = safe.z;
         if (Math.hypot(mvx, mvz) > 1e-4) {
           g.rotation.y = dampFacing(g.rotation.y, Math.atan2(mvx, mvz), dt);
           desiredSpeed = sp;
@@ -115,11 +116,13 @@ function Student({ home, wander, color, seed, outfitTint }: { home: [number, num
     reg.z = g.position.z;
   });
 
+  const modelPool = ['npc_female', 'npc_male', 'npc_female2', 'npc_male2'] as const;
+  const studentModel = modelPool[seed % modelPool.length];
   return (
     <group ref={group} position={[home[0], 0.03, home[1]]} scale={0.96}>
       {/* v0.14.4: trim — ambient wanderers never get a close-up; on weak boot
           profiles drop their micro-detail meshes (buttons/catchlights/hem) */}
-      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} outfitTint={outfitTint} modelId={seed % 2 === 0 ? 'npc_female' : 'npc_male'} />
+      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} outfitTint={outfitTint} modelId={studentModel} />
     </group>
   );
 }
@@ -135,13 +138,16 @@ const CLASSROOM_SEATS: { pos: [number, number]; color: string; female: boolean }
   { pos: [-6.68, 11.3], color: '#475569', female: true },
 ];
 
-function SeatedClassmate({ pos, color, female }: { pos: [number, number]; color: string; female: boolean }) {
+function SeatedClassmate({ pos, color, female, idx = 0 }: { pos: [number, number]; color: string; female: boolean; idx?: number }) {
   const anim = useRef(makeAnim());
   anim.current.sit = true;
   anim.current.speed = 0;
+  const modelId = female
+    ? (idx % 2 === 0 ? 'npc_female' : 'npc_female2')
+    : (idx % 2 === 0 ? 'npc_male' : 'npc_male2');
   return (
     <group position={[pos[0], 0.03, pos[1]]} rotation={[0, -Math.PI / 2, 0]} scale={0.95}>
-      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} modelId={female ? 'npc_female' : 'npc_male'} />
+      <Figure anim={anim} color={color} accent="#e5e7eb" trim={BOOT_LOW} modelId={modelId} />
     </group>
   );
 }
@@ -156,7 +162,7 @@ function ClassroomCrowd({ lowSpec }: { lowSpec: boolean }) {
   return (
     <>
       {seats.map((s, i) => (
-        <SeatedClassmate key={`cm-${i}`} pos={s.pos} color={s.color} female={s.female} />
+        <SeatedClassmate key={`cm-${i}`} pos={s.pos} color={s.color} female={s.female} idx={i} />
       ))}
     </>
   );
@@ -246,28 +252,36 @@ function ScheduledNpc({ id }: { id: string }) {
       const pdz = g.position.z - playerPos.z;
       const playerTooClose = Math.hypot(pdx, pdz) < 0.7;
       if (d > 0.15 && !playerTooClose) {
-        const sp = 1.4;
-        const next = steerAroundWalls(
-          { x: g.position.x, z: g.position.z },
-          { x: dest.current[0], z: dest.current[1] },
-          sp * dt,
-        );
-        if (next.blocked && segmentHitsWall(g.position.x, g.position.z, dest.current[0], dest.current[1])) {
-          // If a period shift crosses building walls, place cleanly at the
-          // scheduled room destination rather than walking through walls.
+        // Never walk through solid walls on cross-building schedule transitions:
+        // if straight line crosses a wall, place cleanly at the scheduled waypoint.
+        if (segmentHitsWall(g.position.x, g.position.z, dest.current[0], dest.current[1])) {
           const resolved = resolveWallCollisions({ x: dest.current[0], z: dest.current[1] });
           g.position.x = resolved.x;
           g.position.z = resolved.z;
           anim.current.speed = 0;
         } else {
-          const mvx = next.x - g.position.x;
-          const mvz = next.z - g.position.z;
-          g.position.x = next.x;
-          g.position.z = next.z;
-          if (Math.hypot(mvx, mvz) > 1e-4) {
-            g.rotation.y = dampFacing(g.rotation.y, Math.atan2(mvx, mvz), dt);
+          const sp = 1.4;
+          const next = steerAroundWalls(
+            { x: g.position.x, z: g.position.z },
+            { x: dest.current[0], z: dest.current[1] },
+            sp * dt,
+          );
+          if (next.blocked) {
+            const resolved = resolveWallCollisions({ x: dest.current[0], z: dest.current[1] });
+            g.position.x = resolved.x;
+            g.position.z = resolved.z;
+            anim.current.speed = 0;
+          } else {
+            const safe = resolveWallCollisions({ x: next.x, z: next.z });
+            const mvx = safe.x - g.position.x;
+            const mvz = safe.z - g.position.z;
+            g.position.x = safe.x;
+            g.position.z = safe.z;
+            if (Math.hypot(mvx, mvz) > 1e-4) {
+              g.rotation.y = dampFacing(g.rotation.y, Math.atan2(mvx, mvz), dt);
+            }
+            anim.current.speed = THREE.MathUtils.lerp(anim.current.speed, sp, 1 - Math.exp(-10 * dt));
           }
-          anim.current.speed = THREE.MathUtils.lerp(anim.current.speed, sp, 1 - Math.exp(-10 * dt));
         }
         anim.current.sit = false; // berdiri selama berjalan
       } else {

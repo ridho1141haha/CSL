@@ -2029,3 +2029,88 @@ html.is-touch .cb-top { right: calc(max(12px, env(safe-area-inset-right)) + 48px
 .credits-row b { color: var(--amber); font-size: 13px; letter-spacing: 0.08em; }
 .credits-role { display: block; font-size: 12.5px; color: #e8eaf0; margin-bottom: 3px; }
 .credits-row small { color: var(--faint); font-size: 11.5px; line-height: 1.45; }
+
+/* ---- v0.21.0: Top-down 3D render Map & MiniMap + Side Quest HUD Hint + Pause Danger ---- */
+.map-render-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: contrast(1.06) saturate(1.08) brightness(0.92);
+  z-index: 0;
+}
+.map-grid .map-svg { z-index: 1; }
+.map-grid .node,
+.map-grid .map-target,
+.map-grid .map-player,
+.map-grid .map-objective,
+.map-grid .map-compass,
+.map-grid .map-scale { z-index: 2; }
+
+.hud-minimap {
+  overflow: hidden;
+}
+.mm-render-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: contrast(1.08) saturate(1.1) brightness(0.9);
+}
+.hud-minimap svg {
+  position: relative;
+  z-index: 1;
+}
+
+.hud-sq-hint {
+  position: fixed;
+  left: 18px;
+  bottom: 54px;
+  z-index: 30;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: rgba(11, 14, 22, 0.84);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-left: 3px solid #f59e0b;
+  color: #f8fafc;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.hud-sq-hint:hover {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #fbbf24;
+  transform: translateY(-1px);
+}
+.hud-sq-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-left: 3px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid #f59e0b;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.pause-options button.danger {
+  border-color: rgba(239, 68, 68, 0.65);
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.28);
+}
+.pause-options button.danger:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.25);
+  color: #ffffff;
+}

@@ -133,7 +133,7 @@ export function EndingScreen({ onRestart, onMenu }: { onRestart: () => void; onM
       <div className="ending-lesson">“{ending.lesson}”</div>
       <div className="ending-stats">
         <span>AKADEMIK<b>{stats.academic}</b></span>
-        <span>FOKUS<b>{Math.round(focus)}</b></span>
+        <span>STAMINA<b>{Math.round(focus)}</b></span>
         <span>KEKERASAN<b>{stats.violence}</b></span>
         <span>DIPLOMASI<b>{stats.diplomacy}</b></span>
         {/* v0.17.0: story cast from the NPC registry (Pak Budi excluded —

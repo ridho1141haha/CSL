@@ -14,7 +14,7 @@ export const PTS_EXAM = {
   /** montase hasil kanon yang dibuka setelah quiz (Pak Budi: Ren 98, Aris 90) */
   resume: 'ch1_pts_1',
   /** template toast HUD setelah lembar jawaban diserahkan */
-  resultNote: 'PTS selesai — {correct}/{total} benar · Akademik +{academic} · Fokus {focus}',
+  resultNote: 'PTS selesai — {correct}/{total} benar · Akademik +{academic} · Stamina {focus}',
 } as const;
 
 export const BONDING_NODES: DialogueNode[] = [

@@ -8,11 +8,11 @@ const N = (n: DialogueNode) => n;
 
 export const NEUTRAL_NODES: DialogueNode[] = [
     // ---- Chapter 6 Scene 1: Bangku Kosong & Kacamata Retak ----
-    N({ id: 'n1_1', speaker: 'NARATOR', portrait: 'narrator', text: 'Ruang kelas 12-B, dua hari setelah kejadian di lorong tangga. Aris tidak masuk sekolah selama dua hari.', next: 'n1_2' }),
+    N({ id: 'n1_1', speaker: 'NARATOR', portrait: 'narrator', text: 'Ruang kelas 12-B, dua hari setelah kejadian di halaman belakang. Aris tidak masuk sekolah selama dua hari.', next: 'n1_2' }),
     N({ id: 'n1_2', speaker: 'NARATOR', portrait: 'narrator', text: 'Di hari ketiga, Aris datang dengan sudut kacamata yang ditempel isolasi bening dan luka lebam di bawah mata kirinya. Sikapnya berubah menjadi sangat tertutup.', next: 'n1_3' }),
     N({ id: 'n1_3', speaker: 'REN', portrait: 'ren', emotion: 'worried', text: '(Menoleh pelan) Ris… ujung mata lo kenapa?', next: 'n1_4' }),
-    N({ id: 'n1_4', speaker: 'ARIS', portrait: 'aris', emotion: 'worried', text: '(Kaget pelan, langsung membuang muka) Gak kenapa-kenapa. Cuma... kepeleset di tangga waktu itu.', next: 'n1_5' }),
-    N({ id: 'n1_5', speaker: 'REN', portrait: 'ren', emotion: 'worried', text: 'Soal anak-anak Bimo di tangga waktu itu… gue—', next: 'n1_6' }),
+    N({ id: 'n1_4', speaker: 'ARIS', portrait: 'aris', emotion: 'worried', text: '(Kaget pelan, langsung membuang muka) Gak kenapa-kenapa. Cuma... kepeleset di halaman belakang waktu itu.', next: 'n1_5' }),
+    N({ id: 'n1_5', speaker: 'REN', portrait: 'ren', emotion: 'worried', text: 'Soal anak-anak Bimo di halaman belakang waktu itu… gue—', next: 'n1_6' }),
     N({ id: 'n1_6', speaker: 'ARIS', portrait: 'aris', emotion: 'worried', text: '(Memotong cepat dengan suara gemetar tapi dingin) Udahlah, gak usah dibahas. Lagian bukan urusan kamu juga, kan? Aku mau dengerin Pak Budi dulu.', next: 'n1_7' }),
     N({ id: 'n1_7', speaker: 'REN', portrait: 'ren', emotion: 'tense', text: '(Kalimatnya singkat, tapi nusuk banget. Dia tahu gue ada di situ hari itu. Dia tahu gue milih buang muka.)', next: 'n2_1' }),
     // ---- Chapter 6 Scene 2: Konfrontasi Siti di Perpustakaan + FLAVOR CHOICE 3 ----

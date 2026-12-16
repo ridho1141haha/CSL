@@ -29,6 +29,7 @@ import type { StoryPlacement } from './game/npc/Npc';
 
 import { World } from './game/world/World';
 import { Player } from './game/player/Player';
+import { FirstPersonArms } from './game/player/FirstPersonArms';
 import { CameraRig } from './game/camera/CameraRig';
 import { Npcs, StoryActors } from './game/npc/Npc';
 import { CombatScene } from './game/combat/CombatScene';
@@ -275,6 +276,11 @@ export default function App() {
     // post-ending snapshot (route resolved, finale flags set) is not a
     // playable state and would poison CONTINUE on the main menu.
     if (!useGame.getState().ending) saveGame('auto');
+    if (document.pointerLockElement) document.exitPointerLock();
+    useCombat.getState().reset();
+    useDialogue.getState().reset();
+    resetCombatRuntime();
+    enemyPos.active = false;
     useGame.getState().resetAll();
     useStory.getState().resetAll();
     audio.stopAmbient();
@@ -380,6 +386,7 @@ export default function App() {
             <button onClick={() => useGame.getState().setMode('SAVELOAD_MENU')}>SIMPAN / MUAT <kbd>O</kbd></button>
             <button onClick={() => useGame.getState().setMode('SETTINGS')}>PENGATURAN</button>
             <button onClick={() => { saveGame('auto'); useGame.getState().setMode('GAMEPLAY'); }}>LANJUTKAN <kbd>ESC</kbd></button>
+            <button className="danger" onClick={() => { audio.click(); toMenu(); }}>KEMBALI KE MENU UTAMA</button>
           </div>
         </FullMenu>
       )}
@@ -551,9 +558,6 @@ function FPViewModel() {
   const inCombat = mode === 'COMBAT';
 
   const propRef = useRef<THREE.Group>(null);
-  const combatRootRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Group>(null);
-  const rightArmRef = useRef<THREE.Group>(null);
   const tmp = useRef(new THREE.Vector3());
 
   useFrame(({ camera, clock }) => {
@@ -570,88 +574,13 @@ function FPViewModel() {
       g.rotateX(0.12);
       g.rotateZ(Math.sin(t * 1.1) * 0.02);
     }
-
-    if (combatRootRef.current && inCombat) {
-      const root = combatRootRef.current;
-      root.position.copy(camera.position);
-      root.quaternion.copy(camera.quaternion);
-
-      const atk = playerCombat.attack;
-      const blk = playerCombat.block;
-      const sway = Math.sin(t * (playerPos.speed > 0.4 ? 9.5 : 2.2)) * (playerPos.speed > 0.4 ? 0.018 : 0.006);
-      const bob = Math.abs(Math.cos(t * (playerPos.speed > 0.4 ? 9.5 : 2.2))) * (playerPos.speed > 0.4 ? 0.016 : 0.005);
-
-      let lx = -0.25 + sway;
-      let ly = -0.27 - bob;
-      let lz = -0.44;
-      let lrx = 0.25;
-      let lrz = -0.18;
-
-      let rx = 0.25 + sway;
-      let ry = -0.27 - bob;
-      let rz = -0.44;
-      let rrx = 0.25;
-      let rrz = 0.18;
-
-      if (blk) {
-        lx = -0.13; ly = -0.14; lz = -0.36; lrx = 0.65; lrz = -0.42;
-        rx = 0.13; ry = -0.14; rz = -0.36; rrx = 0.65; rrz = 0.42;
-      } else if (atk) {
-        const total = atk.heavy ? 0.82 : 0.44;
-        const p = Math.min(1, atk.t / total);
-        const thrust = Math.sin(p * Math.PI);
-        if (atk.heavy) {
-          // Heavy: windup back then strong left+right haymaker
-          rx = 0.22 - thrust * 0.16;
-          ry = -0.24 + thrust * 0.1;
-          rz = -0.42 - thrust * 0.34;
-          rrx = 0.1 + thrust * 0.55;
-          lx = -0.27 - thrust * 0.06;
-          lz = -0.42 + thrust * 0.08;
-        } else {
-          // Light: snappy right jab
-          rx = 0.23 - thrust * 0.13;
-          ry = -0.25 + thrust * 0.08;
-          rz = -0.44 - thrust * 0.26;
-          rrx = 0.18 + thrust * 0.4;
-        }
-      }
-
-      if (leftArmRef.current) {
-        leftArmRef.current.position.lerp(tmp.current.set(lx, ly, lz), 0.32);
-        leftArmRef.current.rotation.set(lrx, 0.18, lrz);
-      }
-      if (rightArmRef.current) {
-        rightArmRef.current.position.lerp(tmp.current.set(rx, ry, rz), 0.36);
-        rightArmRef.current.rotation.set(rrx, -0.18, rrz);
-      }
-    }
   });
 
   if (inCombat) {
     return (
-      <group ref={combatRootRef}>
-        <group ref={leftArmRef} position={[-0.25, -0.27, -0.44]}>
-          <mesh position={[0, -0.09, 0.09]} rotation={[1.25, 0, 0]}>
-            <boxGeometry args={[0.075, 0.24, 0.075]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, -0.02, -0.02]}>
-            <boxGeometry args={[0.082, 0.085, 0.095]} />
-            <meshStandardMaterial color="#f1c6a8" roughness={0.6} />
-          </mesh>
-        </group>
-        <group ref={rightArmRef} position={[0.25, -0.27, -0.44]}>
-          <mesh position={[0, -0.09, 0.09]} rotation={[1.25, 0, 0]}>
-            <boxGeometry args={[0.075, 0.24, 0.075]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, -0.02, -0.02]}>
-            <boxGeometry args={[0.082, 0.085, 0.095]} />
-            <meshStandardMaterial color="#f1c6a8" roughness={0.6} />
-          </mesh>
-        </group>
-      </group>
+      <Suspense fallback={null}>
+        <FirstPersonArms />
+      </Suspense>
     );
   }
 

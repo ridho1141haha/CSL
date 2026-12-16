@@ -156,12 +156,14 @@ export const CAMPUS_WALL_BOXES: WallBox[] = [
   { x: -47.8, z: 8, w: 0.8, d: 92 },
   { x: 47.8, z: 8, w: 0.8, d: 92 },
   { x: 0, z: 53.8, w: 97, d: 0.8 },
-  // Outdoor solid blockers (bleachers, parked vehicles, dumpsters)
+  // Outdoor solid blockers (bleachers, parked vehicles, dumpsters, trees, flagpole, lockers)
   { x: -43.5, z: 15, w: 2.7, d: 10.5 },
-  { x: 29, z: 37, w: 2.2, d: 4.2 },
-  { x: 32, z: 37, w: 2.2, d: 4.2 },
-  { x: 35, z: 37, w: 2.2, d: 4.2 },
-  { x: 38, z: 37, w: 2.2, d: 4.2 },
+  { x: 29, z: 31.5, w: 2.0, d: 4.0 },
+  { x: 32, z: 31.5, w: 2.0, d: 4.0 },
+  { x: 35, z: 31.5, w: 2.0, d: 4.0 },
+  { x: 38, z: 31.5, w: 2.0, d: 4.0 },
+  { x: 31, z: 37.5, w: 5.2, d: 1.6 },
+  { x: 19.1, z: -2.6, w: 2.4, d: 1.8 },
   { x: 34, z: 28.5, w: 10.4, d: 2.6 },
   { x: -20.5, z: 15, w: 2.2, d: 14 },
   { x: -36, z: -27, w: 20.4, d: 18.4 },
@@ -169,6 +171,29 @@ export const CAMPUS_WALL_BOXES: WallBox[] = [
   { x: 6, z: -25.8, w: 18, d: 1 },
   { x: -3.2, z: -21, w: 1.8, d: 3.6 },
   { x: 14.5, z: -18, w: 2.4, d: 2.4 },
+  { x: 7, z: 36, w: 0.7, d: 0.7 }, // Flagpole
+  // Hallway lockers
+  { x: -12, z: 21.45, w: 2.5, d: 0.52 },
+  { x: -7, z: 21.45, w: 2.5, d: 0.52 },
+  { x: 7, z: 21.45, w: 2.5, d: 0.52 },
+  { x: 12, z: 21.45, w: 2.5, d: 0.52 },
+  // Tree trunks
+  { x: -42, z: 27, w: 0.8, d: 0.8 },
+  { x: -38, z: 36, w: 0.8, d: 0.8 },
+  { x: -30, z: -10, w: 0.8, d: 0.8 },
+  { x: -24, z: 4, w: 0.8, d: 0.8 },
+  { x: -20, z: 40, w: 0.8, d: 0.8 },
+  { x: -14, z: 33, w: 0.8, d: 0.8 },
+  { x: -12, z: -14, w: 0.8, d: 0.8 },
+  { x: -9, z: 41, w: 0.8, d: 0.8 },
+  { x: 14, z: -10, w: 0.8, d: 0.8 },
+  { x: 17, z: 30, w: 0.8, d: 0.8 },
+  { x: 20, z: 27.5, w: 0.8, d: 0.8 },
+  { x: 20.5, z: 13, w: 0.8, d: 0.8 },
+  { x: 21, z: 40, w: 0.8, d: 0.8 },
+  { x: 26, z: -20, w: 0.8, d: 0.8 },
+  { x: 41, z: -21, w: 0.8, d: 0.8 },
+  { x: 44, z: 1, w: 0.8, d: 0.8 },
 ];
 
 /** Push a circle (pos, radius) out of all XZ wall AABBs. */
@@ -284,16 +309,22 @@ export function steerAroundWalls(
   const nx = dx / d;
   const nz = dz / d;
   const direct = resolveWallCollisions({ x: pos.x + nx * s, z: pos.z + nz * s }, radius, walls);
+  const directCrosses = segmentHitsWall(pos.x, pos.z, direct.x, direct.z, radius * 0.65, walls);
   const moved = Math.hypot(direct.x - pos.x, direct.z - pos.z);
-  if (!direct.hit || moved >= s * 0.45) {
+  if (!direct.hit && !directCrosses) {
+    return { x: direct.x, z: direct.z, blocked: false };
+  }
+  if (!directCrosses && moved >= s * 0.45) {
     return { x: direct.x, z: direct.z, blocked: direct.hit && moved < s * 0.2 };
   }
-  // Try axis-aligned slide along X or Z
+  // Try axis-aligned slide along X or Z without crossing any wall
   const tryX = resolveWallCollisions({ x: pos.x + Math.sign(dx) * s, z: pos.z }, radius, walls);
   const tryZ = resolveWallCollisions({ x: pos.x, z: pos.z + Math.sign(dz) * s }, radius, walls);
-  const mx = Math.hypot(tryX.x - pos.x, tryX.z - pos.z);
-  const mz = Math.hypot(tryZ.x - pos.x, tryZ.z - pos.z);
+  const okX = !segmentHitsWall(pos.x, pos.z, tryX.x, tryX.z, radius * 0.65, walls);
+  const okZ = !segmentHitsWall(pos.x, pos.z, tryZ.x, tryZ.z, radius * 0.65, walls);
+  const mx = okX ? Math.hypot(tryX.x - pos.x, tryX.z - pos.z) : 0;
+  const mz = okZ ? Math.hypot(tryZ.x - pos.x, tryZ.z - pos.z) : 0;
   if (mx >= mz && mx > s * 0.25) return { x: tryX.x, z: tryX.z, blocked: false };
   if (mz > s * 0.25) return { x: tryZ.x, z: tryZ.z, blocked: false };
-  return { x: direct.x, z: direct.z, blocked: true };
+  return { x: pos.x, z: pos.z, blocked: true };
 }

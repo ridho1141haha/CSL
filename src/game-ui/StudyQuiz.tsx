@@ -33,7 +33,7 @@ export function StudyQuiz() {
         <div className="eyebrow">PTS // SELESAI</div>
         <h2>Jawaban benar: {r.correct} / {r.total}</h2>
         <p>
-          Akademik +{r.academicDelta} · Fokus {r.focusDelta >= 0 ? '+' : ''}{r.focusDelta}
+          Akademik +{r.academicDelta} · Stamina {r.focusDelta >= 0 ? '+' : ''}{r.focusDelta}
         </p>
         <p>Ren menyerahkan lembar jawabannya. Hasil akan diumumkan Pak Budi.</p>
         <button onClick={() => { audio.click(); completeExam(r.correct, r.total); }}>LANJUTKAN</button>

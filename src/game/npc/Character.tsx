@@ -36,7 +36,18 @@ export const makeAnim = (): FigureAnim => ({
   crouch: false,
 });
 
-export type CharModelId = 'ren' | 'aris' | 'siti' | 'bimo' | 'budi' | 'npc_male' | 'npc_female';
+export type CharModelId =
+  | 'ren'
+  | 'aris'
+  | 'siti'
+  | 'bimo'
+  | 'budi'
+  | 'npc_male'
+  | 'npc_male2'
+  | 'npc_female'
+  | 'npc_female2'
+  | 'bully1'
+  | 'bully2';
 
 export const CHAR_GLB_PATHS: Record<CharModelId, string> = {
   ren: '/models/csl_char_ren.glb',
@@ -45,7 +56,11 @@ export const CHAR_GLB_PATHS: Record<CharModelId, string> = {
   bimo: '/models/csl_char_bimo.glb',
   budi: '/models/csl_char_budi.glb',
   npc_male: '/models/csl_char_npc_male.glb',
+  npc_male2: '/models/csl_char_npc_male2.glb',
   npc_female: '/models/csl_char_npc_female.glb',
+  npc_female2: '/models/csl_char_npc_female2.glb',
+  bully1: '/models/csl_char_bully1.glb',
+  bully2: '/models/csl_char_bully2.glb',
 };
 
 // Target reference height (meters) matching legacy character scale & camera framing
@@ -86,9 +101,18 @@ function resolveCharModelId(p: Props): CharModelId {
     id.startsWith('follower') ||
     id.startsWith('letnan') ||
     id.startsWith('rival') ||
-    id.startsWith('secret_goon')
+    id.startsWith('secret_goon') ||
+    name.includes('kroco') ||
+    name.includes('preman') ||
+    name.includes('geng') ||
+    name.includes('anak buah') ||
+    name.includes('penjaga') ||
+    name.includes('letnan')
   ) {
-    return 'npc_male';
+    const key = id || name;
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+    return Math.abs(hash) % 2 === 0 ? 'bully1' : 'bully2';
   }
   if (p.skirt || p.hair?.style === 'ponytail') return 'npc_female';
 

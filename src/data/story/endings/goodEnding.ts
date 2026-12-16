@@ -26,7 +26,7 @@ export const GOOD_ENDING_NODES: DialogueNode[] = [
     }),
     // ---- Scene Kelulusan (Gerbang Utama SMA Yuson) ----
     N({ id: 'ch4_good_grad_1', speaker: 'NARATOR', portrait: 'narrator', text: 'Hari kelulusan berlangsung meriah di gerbang utama SMA Yuson. Ren berdiri memegang ijazah nilai tertinggi. Aris (dengan kacamata baru) dan Siti menghampirinya membawa teh kotak.', next: 'ch4_good_grad_2' }),
-    N({ id: 'ch4_good_grad_2', speaker: 'ARIS', portrait: 'aris', emotion: 'warm', text: 'Nih, teh kotak buat kamu, Ren. Makasih banyak ya... buat semuanya. Kalau hari itu kamu gak nolongin aku di tangga, mungkin aku udah gak di sekolah ini lagi.', next: 'ch4_good_grad_3' }),
+    N({ id: 'ch4_good_grad_2', speaker: 'ARIS', portrait: 'aris', emotion: 'warm', text: 'Nih, teh kotak buat kamu, Ren. Makasih banyak ya... buat semuanya. Kalau hari itu kamu gak nolongin aku di halaman belakang, mungkin aku udah gak di sekolah ini lagi.', next: 'ch4_good_grad_3' }),
     N({ id: 'ch4_good_grad_3', speaker: 'SITI', portrait: 'siti', emotion: 'warm', text: 'Nilai lu tetep paling atas, Ren. Dan kali ini... lu gak ngerayain itu sendirian. Sini, foto bertiga dulu lah!', next: 'ch4_good_grad_4' }),
     N({ id: 'ch4_good_grad_4', speaker: 'REN', portrait: 'ren', emotion: 'calm', text: '(Menerima teh kotak, tersenyum tipis) Boleh. Sini.', next: 'ch4_good_grad_5' }),
     N({

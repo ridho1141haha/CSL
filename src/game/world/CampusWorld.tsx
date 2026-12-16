@@ -231,13 +231,22 @@ export function SkyAtmosphere() {
 }
 
 function CampusPhysicsAndSigns() {
-  const classRows = [6.6, 8.8, 11];
-  const gbRows = [-5.2, -7.4, -9.6];
+  const classDeskX = [-13.2, -10.4, -7.6, -4.8];
+  const classDeskZ = [6.3, 8.8, 11.3];
+  const gbDeskX = [26.5, 29.0, 31.5, 34.0];
+  const gbDeskZ = [-9.6, -7.4, -5.2];
   const canteenTables: [number, number][] = [
     [25.5, 5],
     [25.5, 9],
     [29.5, 7],
   ];
+  const treeTrunks: [number, number][] = [
+    [-42, 27], [-38, 36], [-30, -10], [-24, 4],
+    [-20, 40], [-14, 33], [-12, -14], [-9, 41],
+    [14, -10], [17, 30], [20, 27.5], [20.5, 13],
+    [21, 40], [26, -20], [41, -21], [44, 1],
+  ];
+  const hallLockersX = [-12, -7, 7, 12];
 
   return (
     <group>
@@ -260,16 +269,19 @@ function CampusPhysicsAndSigns() {
       <WallColliders segs={WAREHOUSE_WALLS} defaultH={5.5} />
       <WallColliders segs={LIBRARY_WALLS} defaultH={3.2} />
 
-      {/* Kolider Luar Ruangan: Parkiran, Lapangan, Gang Belakang */}
+      {/* Kolider Luar Ruangan: Parkiran, Lapangan, Gang Belakang, Pohon & Tiang Bendera */}
       <Blockers
         segs={[
           { x: -43.5, z: 15, w: 2.7, d: 10.5, h: 1.35 },
           { x: -33, z: 6, w: 5.3, d: 0.18, h: 2.05 },
           { x: -33, z: 24, w: 5.3, d: 0.18, h: 2.05 },
-          { x: 29, z: 37, w: 2.2, d: 4.2, h: 1.4 },
-          { x: 32, z: 37, w: 2.2, d: 4.2, h: 1.4 },
-          { x: 35, z: 37, w: 2.2, d: 4.2, h: 1.4 },
-          { x: 38, z: 37, w: 2.2, d: 4.2, h: 1.4 },
+          // Parked cars (aligned with visual GLB at z=31.5) & motorbikes (z=37.5 & near Gedung B)
+          { x: 29, z: 31.5, w: 1.9, d: 3.8, h: 1.35 },
+          { x: 32, z: 31.5, w: 1.9, d: 3.8, h: 1.35 },
+          { x: 35, z: 31.5, w: 1.9, d: 3.8, h: 1.35 },
+          { x: 38, z: 31.5, w: 1.9, d: 3.8, h: 1.35 },
+          { x: 31, z: 37.5, w: 5.0, d: 1.5, h: 1.1 },
+          { x: 19.1, z: -2.6, w: 2.2, d: 1.6, h: 1.1 },
           { x: 34, z: 28.5, w: 10.4, d: 2.6, h: 2.2 },
           { x: -20.5, z: 15, w: 2.2, d: 14, h: 1.8 },
           { x: -36, z: -27, w: 20.4, d: 18.4, h: 2.6 },
@@ -277,28 +289,36 @@ function CampusPhysicsAndSigns() {
           { x: 6, z: -25.8, w: 18, d: 1, h: 1.4 },
           { x: -3.2, z: -21, w: 1.8, d: 3.6, h: 1.2 },
           { x: 14.5, z: -18, w: 2.4, d: 2.4, h: 1 },
+          { x: 7, z: 36, w: 0.55, d: 0.55, h: 3.2 }, // Tiang bendera
+          ...treeTrunks.map(([tx, tz]) => ({ x: tx, z: tz, w: 0.65, d: 0.65, h: 2.4 })),
         ]}
       />
 
-      {/* Kolider Interior Gedung Utama & Kantin */}
+      {/* Kolider Interior Gedung Utama & Kantin (per-meja ketat agar lorong bisa dilalui) */}
       <RigidBody type="fixed" colliders={false} friction={1}>
-        {classRows.map((z) => (
-          <CuboidCollider key={`c1x-${z}`} args={[4.6, 0.4, 0.45]} position={[-8.75, 0.4, z]} />
+        {classDeskZ.flatMap((z) =>
+          classDeskX.map((x) => (
+            <CuboidCollider key={`c1d-${x}-${z}`} args={[0.26, 0.36, 0.35]} position={[x, 0.36, z]} />
+          )),
+        )}
+        <CuboidCollider args={[0.27, 0.36, 0.37]} position={[-14.1, 0.36, 12.4]} />
+        {/* Loker koridor Gedung Utama */}
+        {hallLockersX.map((lx) => (
+          <CuboidCollider key={`hlk-${lx}`} args={[1.25, 0.96, 0.26]} position={[lx, 0.96, 21.45]} />
         ))}
-        <CuboidCollider args={[0.5, 0.4, 0.9]} position={[-14.1, 0.4, 12.4]} />
-        <CuboidCollider args={[2.2, 0.4, 1.2]} position={[8.5, 0.4, 9]} />
-        <CuboidCollider args={[0.4, 0.9, 3.2]} position={[15.1, 0.9, 9]} />
-        <CuboidCollider args={[1, 0.55, 2.7]} position={[32.4, 0.55, 8]} />
+        <CuboidCollider args={[1.65, 0.38, 0.72]} position={[8.5, 0.38, 9]} />
+        <CuboidCollider args={[0.38, 0.9, 3.0]} position={[15.1, 0.9, 9]} />
+        <CuboidCollider args={[0.95, 0.55, 2.65]} position={[32.4, 0.55, 8]} />
         {canteenTables.map(([x, z], i) => (
-          <CuboidCollider key={`cnt-${i}`} args={[1, 0.4, 1]} position={[x, 0.4, z]} />
+          <CuboidCollider key={`cnt-${i}`} args={[0.62, 0.38, 0.62]} position={[x, 0.38, z]} />
         ))}
         {/* Kolider Perpustakaan */}
-        <CuboidCollider args={[3.8, 1.1, 0.35]} position={[31, 1.1, 16.55]} />
-        <CuboidCollider args={[3.8, 1.1, 0.35]} position={[31, 1.1, 23.45]} />
-        <CuboidCollider args={[0.35, 1.1, 3.2]} position={[38.45, 1.1, 20]} />
-        <CuboidCollider args={[1.6, 0.4, 0.7]} position={[29.5, 0.4, 20]} />
-        <CuboidCollider args={[1.6, 0.4, 0.7]} position={[34.2, 0.4, 20]} />
-        <CuboidCollider args={[0.7, 0.5, 1.2]} position={[25.2, 0.5, 21.8]} />
+        <CuboidCollider args={[3.8, 1.1, 0.32]} position={[31, 1.1, 16.55]} />
+        <CuboidCollider args={[3.8, 1.1, 0.32]} position={[31, 1.1, 23.45]} />
+        <CuboidCollider args={[0.32, 1.1, 3.2]} position={[38.45, 1.1, 20]} />
+        <CuboidCollider args={[1.25, 0.38, 0.48]} position={[29.5, 0.38, 20]} />
+        <CuboidCollider args={[1.25, 0.38, 0.48]} position={[34.2, 0.38, 20]} />
+        <CuboidCollider args={[0.6, 0.5, 1.1]} position={[25.2, 0.5, 21.8]} />
       </RigidBody>
 
       {/* Kolider Gedung B (Lantai 1, Lantai 2, dan Lantai 3 Lengkap dengan Pelat Lantai Utuh) */}
@@ -309,12 +329,17 @@ function CampusPhysicsAndSigns() {
             <CuboidCollider args={[10.2, 0.18, 6.0]} position={[34, y0 - 0.15, -7.8]} />
             <CuboidCollider args={[7.3, 0.18, 1.25]} position={[31.3, y0 - 0.15, -14.8]} />
             <CuboidCollider args={[10.0, 0.65, 0.1]} position={[34, y0 + 0.6, -15.95]} />
-            {gbRows.map((z) => (
-              <CuboidCollider key={`gbr-${idx}-${z}`} args={[4.6, 0.4, 0.45]} position={[30.25, y0 + 0.4, z]} />
-            ))}
-            <CuboidCollider args={[0.5, 0.4, 0.9]} position={[26, y0 + 0.4, -3.4]} />
-            <CuboidCollider args={[1.6, 0.4, 0.6]} position={[40, y0 + 0.4, -7.5]} />
-            <CuboidCollider args={[0.4, 0.95, 2.2]} position={[43.3, y0 + 0.95, -8]} />
+            {gbDeskZ.flatMap((z) =>
+              gbDeskX.map((x) => (
+                <CuboidCollider key={`gbd-${idx}-${x}-${z}`} args={[0.35, 0.36, 0.26]} position={[x, y0 + 0.36, z]} />
+              )),
+            )}
+            <CuboidCollider args={[0.37, 0.36, 0.27]} position={[26, y0 + 0.36, -3.4]} />
+            {/* Loker koridor Gedung B */}
+            <CuboidCollider args={[1.7, 0.96, 0.22]} position={[26.4, y0 + 0.96, -13.96]} />
+            <CuboidCollider args={[1.7, 0.96, 0.22]} position={[32.4, y0 + 0.96, -13.96]} />
+            <CuboidCollider args={[1.25, 0.38, 0.48]} position={[40, y0 + 0.38, -7.5]} />
+            <CuboidCollider args={[0.38, 0.95, 2.2]} position={[43.3, y0 + 0.95, -8]} />
             <CuboidCollider args={[1.7, 1, 0.3]} position={[40, y0 + 1, -2.45]} />
           </RigidBody>
         </group>

@@ -60,7 +60,7 @@ export const CAMPUS_ZONES: ZoneDef[] = [
   { id: 'ruang_osis', label: 'Ruang OSIS', center: [40, -7.8], radius: 3.5 },
   { id: 'kelas_12a', label: 'Kelas 12-A (Lantai 2)', center: [30, -7.8], radius: 4.5, y: [3.4, 6.9] },
   { id: 'kelas_12b', label: 'Kelas 12-B (Lantai 3)', center: [30, -7.8], radius: 4.5, y: [6.9, 10.4] },
-  { id: 'back_stairs', label: 'Tangga Belakang', center: [0, 1], radius: 7.5 },
+  { id: 'back_stairs', label: 'Halaman Belakang', center: [0, 1], radius: 7.5 },
   { id: 'back_alley', label: 'Gang Belakang', center: [6, -21], radius: 8 },
   { id: 'warehouse', label: 'Gudang Tua', center: [-36, -27], radius: 8 },
 ];

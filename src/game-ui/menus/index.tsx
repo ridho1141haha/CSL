@@ -130,7 +130,7 @@ export function StatusPanel() {
               <span className="v3-sub">COMBAT ENDURANCE // DAYA TAHAN FISIK</span>
             </div>
             <div className="v3-card c-amber">
-              <div className="v3-head"><span>MENTAL // FOKUS</span><b>{Math.round(focus)}<em> / {maxFocus}</em></b></div>
+              <div className="v3-head"><span>ENERGI // STAMINA</span><b>{Math.round(focus)}<em> / {maxFocus}</em></b></div>
               {meter(focus, maxFocus, 'amber')}
               <span className="v3-sub">DECISION INTUITION // KEJERNIHAN KEPUTUSAN</span>
             </div>
@@ -431,62 +431,17 @@ export function MapPanel() {
           <div className="map-compass" aria-hidden="true"><span>U</span><i>▲</i></div>
           <div className="map-scale" aria-hidden="true"><i /><span>10M</span></div>
 
+          {sceneId === 'campus' && (
+            <img
+              src="/map-campus.png"
+              alt="Peta Tampak Atas SMA Yuson"
+              className="map-render-img"
+              draggable={false}
+            />
+          )}
+
           <svg className="map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <pattern id="mapHazard" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="3" stroke="#f59e0b33" strokeWidth="0.7" />
-              </pattern>
-            </defs>
-            {sceneId === 'campus' ? (
-              <>
-                {/* Jalan Depan + Marka + Zebra Cross */}
-                <rect {...svgRect(-48, 46, 48, 54)} className="msvg-road" />
-                <line x1={toMapNum(-46, 50)[0]} y1={toMapNum(-46, 50)[1]} x2={toMapNum(46, 50)[0]} y2={toMapNum(46, 50)[1]} className="msvg-road-dash" />
-                <rect {...svgRect(4.5, 46.5, 9.5, 53.5)} className="msvg-zebra" />
-
-                {/* Pagar Depan + Bukaan Gerbang */}
-                <line x1={toMapNum(-48, 45.95)[0]} y1={toMapNum(-48, 45.95)[1]} x2={toMapNum(4, 45.95)[0]} y2={toMapNum(4, 45.95)[1]} className="msvg-fence" />
-                <line x1={toMapNum(10, 45.95)[0]} y1={toMapNum(10, 45.95)[1]} x2={toMapNum(48, 45.95)[0]} y2={toMapNum(48, 45.95)[1]} className="msvg-fence" />
-
-                {/* Halaman Utama + Tiang Bendera + Lorong Kantin */}
-                <rect {...svgRect(-10, 28, 24, 45)} className="msvg-plaza" />
-                <circle cx={toMapNum(7, 36)[0]} cy={toMapNum(7, 36)[1]} r="0.9" className="msvg-flag" />
-                <rect {...svgRect(10.75, 0.75, 21.25, 5.35)} className="msvg-plaza" />
-
-                {/* Lapangan Olahraga + Garis Tengah + Lingkaran */}
-                <rect {...svgRect(-44, 4, -22, 26)} className="msvg-field" />
-                <line x1={toMapNum(-44, 15)[0]} y1={toMapNum(-44, 15)[1]} x2={toMapNum(-22, 15)[0]} y2={toMapNum(-22, 15)[1]} className="msvg-field-line" />
-                <ellipse cx={toMapNum(-33, 15)[0]} cy={toMapNum(-33, 15)[1]} rx="3.4" ry="3.2" className="msvg-field-line" />
-
-                {/* Gedung Utama + Sekat Ruang (Kelas 12-B / Lobi / Ruang Guru) */}
-                <rect {...svgRect(-16, 4, 16, 28)} className="msvg-bldg" />
-                <line x1={toMapNum(-16, 16)[0]} y1={toMapNum(-16, 16)[1]} x2={toMapNum(16, 16)[0]} y2={toMapNum(16, 16)[1]} className="msvg-room-div" />
-                <line x1={toMapNum(0, 4)[0]} y1={toMapNum(0, 4)[1]} x2={toMapNum(0, 16)[0]} y2={toMapNum(0, 16)[1]} className="msvg-room-div" />
-                <rect {...svgRect(-4, -2, 4, 4)} className="msvg-bldg-sec" />
-
-                {/* Kantin, Perpustakaan, Gedung B */}
-                <rect {...svgRect(22, 2, 34, 14)} className="msvg-bldg" />
-                <rect {...svgRect(23, 16, 39, 24)} className="msvg-bldg" />
-                <rect {...svgRect(24, -16, 44, -2)} className="msvg-bldg-accent" />
-
-                {/* Area Parkir + Garis Slot */}
-                <rect {...svgRect(26, 26, 42, 42)} className="msvg-parking" />
-                {[29, 32, 35, 38].map((pxLine) => (
-                  <line
-                    key={pxLine}
-                    x1={toMapNum(pxLine, 27.5)[0]}
-                    y1={toMapNum(pxLine, 27.5)[1]}
-                    x2={toMapNum(pxLine, 33)[0]}
-                    y2={toMapNum(pxLine, 33)[1]}
-                    className="msvg-room-div"
-                  />
-                ))}
-
-                {/* Gang Belakang & Gudang Tua (Zona Rawan) */}
-                <rect {...svgRect(-6, -30, 18, -12)} className="msvg-danger" />
-                <rect {...svgRect(-46, -36, -26, -18)} className="msvg-danger" />
-              </>
-            ) : (
+            {sceneId !== 'campus' && (
               <rect {...svgRect(b.minX + 1, b.minZ + 1, b.maxX - 1, b.maxZ - 1)} className="msvg-bldg" />
             )}
 

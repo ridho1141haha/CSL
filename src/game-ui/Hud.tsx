@@ -53,26 +53,16 @@ function MiniMap({ target }: { target: WaypointTarget | null }) {
       title="Buka Peta SMA Yuson (M)"
       aria-label="Buka Peta SMA Yuson"
     >
-      <svg viewBox="-50 -40 100 98" aria-hidden="true">
-        <rect x="-48" y="46" width="96" height="8" fill="#1e2430" />
-        <rect x="-10" y="28" width="34" height="17" fill="#171d29" />
-        <rect x="-44" y="4" width="22" height="22" fill="#102925" stroke="#34d39955" strokeWidth="0.9" />
-        <rect x="-16" y="4" width="32" height="24" fill="#1a2842" stroke="#38bdf877" strokeWidth="1" />
-        <rect x="-4" y="-2" width="8" height="6" fill="#1a2842" stroke="#38bdf855" strokeWidth="0.8" />
-        <rect x="22" y="2" width="12" height="12" fill="#1a2842" stroke="#38bdf866" strokeWidth="0.9" />
-        <rect x="23" y="16" width="16" height="8" fill="#1a2842" stroke="#38bdf866" strokeWidth="0.9" />
-        <rect x="24" y="-16" width="20" height="14" fill="#23203d" stroke="#a78bfa77" strokeWidth="0.9" />
-        <rect x="26" y="26" width="16" height="16" fill="#191e28" stroke="#64748b55" strokeWidth="0.8" />
-        <rect x="-6" y="-30" width="24" height="18" fill="#2a161b" stroke="#f8717166" strokeWidth="0.9" />
-        <rect x="-46" y="-36" width="20" height="18" fill="#2a161b" stroke="#f8717166" strokeWidth="0.9" />
+      <img src="/map-campus.png" alt="" className="mm-render-img" aria-hidden="true" />
+      <svg viewBox="-48 -38 96 92" preserveAspectRatio="none" aria-hidden="true">
         {target && (
           <>
-            <line x1={pos.x} y1={pos.z} x2={target.pos[0]} y2={target.pos[1]} stroke="#f59e0b88" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
-            <circle cx={target.pos[0]} cy={target.pos[1]} r="3.2" fill="#f59e0b" />
+            <line x1={pos.x} y1={pos.z} x2={target.pos[0]} y2={target.pos[1]} stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="2.5 2.5" />
+            <circle cx={target.pos[0]} cy={target.pos[1]} r="3.4" fill="#f59e0b" stroke="#090b10" strokeWidth="0.8" />
           </>
         )}
         <g transform={`translate(${pos.x}, ${pos.z}) rotate(${deg})`}>
-          <polygon points="0,-5.5 3.4,3.6 0,1.6 -3.4,3.6" fill="#fbbf24" stroke="#090b10" strokeWidth="0.8" />
+          <polygon points="0,-5.8 3.6,3.8 0,1.6 -3.6,3.8" fill="#fbbf24" stroke="#090b10" strokeWidth="0.9" />
         </g>
       </svg>
       <span className="mm-tag"><kbd>M</kbd> PETA</span>
@@ -195,7 +185,7 @@ export function Hud() {
           <span>LVL 01 // KELAS 12-B</span>
         </div>
         <Meter label="HP" value={`${Math.round(hp)} / ${maxHp}`} color="red" width={`${(hp / maxHp) * 100}%`} />
-        <Meter label="FOKUS" value={`${Math.round(focus)} / ${maxFocus}`} color="amber" width={`${Math.max(0, Math.min(100, (focus / Math.max(1, maxFocus)) * 100))}%`} />
+        <Meter label="STAMINA" value={`${Math.round(focus)} / ${maxFocus}`} color="amber" width={`${Math.max(0, Math.min(100, (focus / Math.max(1, maxFocus)) * 100))}%`} />
       </div>
 
       <div className={`obj-card ${walkHint ? 'walk-hint' : ''}`}>
@@ -224,6 +214,17 @@ export function Hud() {
         <div className="zone-tag">
           LOKASI <b>//</b> {ZONE_BY_ID[zone]?.label ?? ''}
         </div>
+      )}
+
+      {gameMode === 'GAMEPLAY' && (
+        <button
+          type="button"
+          className="hud-sq-hint"
+          onClick={() => { audio.click(); useGame.getState().setMode('PHONE_MENU'); }}
+          title="Buka Ponsel Ren (P)"
+        >
+          <span>Untuk melihat side quest buka handphone, pencet <kbd>P</kbd></span>
+        </button>
       )}
 
       {gameMode === 'GAMEPLAY' && <MiniMap target={target} />}
@@ -328,7 +329,7 @@ export function CombatHud() {
     useInventory.getState().remove(id);
     const parts: string[] = [];
     if (eff.hp) parts.push(`+${eff.hp} HP`);
-    if (eff.focus) parts.push(`+${eff.focus} Fokus`);
+    if (eff.focus) parts.push(`+${eff.focus} Stamina`);
     if (eff.maxFocusBoost) parts.push(`+${eff.maxFocusBoost} Maks Stamina`);
     useGame.getState().notify(`${it.name} dipakai (${parts.join(', ')})`, 'info');
   };
@@ -382,7 +383,7 @@ export function CombatHud() {
           </div>
           <div className="cb-meters">
             <Meter label="HP" value={`${Math.round(hp)} / ${maxHp}`} color="red" width={`${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`} />
-            <Meter label="FOKUS" value={`${Math.round(focus)} / ${maxFocus}`} color="amber" width={`${Math.max(0, Math.min(100, (focus / Math.max(1, maxFocus)) * 100))}%`} />
+            <Meter label="STAMINA" value={`${Math.round(focus)} / ${maxFocus}`} color="amber" width={`${Math.max(0, Math.min(100, (focus / Math.max(1, maxFocus)) * 100))}%`} />
           </div>
         </div>
         <div className="cb-mid">
@@ -449,7 +450,7 @@ export function CombatHud() {
               <kbd>{idx + 1}</kbd> {it.name.toUpperCase()}
               <i>
                 {it.use?.hp ? ` +${it.use.hp} HP` : ''}
-                {it.use?.focus ? ` +${it.use.focus} FOKUS` : ''}
+                {it.use?.focus ? ` +${it.use.focus} STAMINA` : ''}
               </i>
             </button>
           ))}
