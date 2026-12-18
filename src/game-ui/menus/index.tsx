@@ -361,11 +361,19 @@ export function MapPanel() {
     : null;
   const targetDist = target ? Math.round(distanceToTarget(target, px, pz)) : 0;
 
-  // scene-local coords → normalized 0..100 map coords (top = minZ / north)
-  const toMapNum = (x: number, z: number): [number, number] => [
-    50 + ((x - (b.minX + b.maxX) / 2) / (b.maxX - b.minX)) * 46,
-    50 + ((z - (b.minZ + b.maxZ) / 2) / (b.maxZ - b.minZ)) * 44,
-  ];
+  // scene-local coords → normalized 0..100 map coords (top = minZ / north).
+  // For 'campus', /map-campus.png spans CAMPUS_BOUNDS edge-to-edge (0..100%),
+  // so linear 0..100 mapping aligns pins, route line, and Ren 1:1 with the render.
+  const toMapNum = (x: number, z: number): [number, number] =>
+    sceneId === 'campus'
+      ? [
+          ((x - b.minX) / (b.maxX - b.minX)) * 100,
+          ((z - b.minZ) / (b.maxZ - b.minZ)) * 100,
+        ]
+      : [
+          50 + ((x - (b.minX + b.maxX) / 2) / (b.maxX - b.minX)) * 86,
+          50 + ((z - (b.minZ + b.maxZ) / 2) / (b.maxZ - b.minZ)) * 84,
+        ];
   const toMap = (x: number, z: number): [string, string] => {
     const [nx, nz] = toMapNum(x, z);
     return [`${nx}%`, `${nz}%`];
@@ -376,25 +384,26 @@ export function MapPanel() {
     return { x: lx, y: ty, width: Math.max(0.1, rx - lx), height: Math.max(0.1, by - ty) };
   };
 
-  // group zones that share a center so stacked floors don't overlap:
-  // each extra member is offset vertically around the shared point
-  const zoneGroups: { zone: (typeof def.zones)[number]; offset: number }[][] = [];
-  const groupIndex = new Map<string, number>();
-  def.zones.forEach((zone) => {
-    const key = `${zone.center[0]}|${zone.center[1]}`;
-    let gi = groupIndex.get(key);
-    if (gi === undefined) {
-      gi = zoneGroups.length;
-      groupIndex.set(key, gi);
-      zoneGroups.push([]);
-    }
-    zoneGroups[gi].push({ zone, offset: 0 });
-  });
-  zoneGroups.forEach((members) => {
-    members.forEach((m, idx) => {
-      m.offset = (idx - (members.length - 1) / 2) * 19; // px, ± around center
+  // Cluster stacked/very-close zones (e.g. multi-floor Gedung B) so labels
+  // fan out vertically cleanly instead of overlapping, and clamp inside map edges.
+  const zonePins = (() => {
+    type Pin = { zone: (typeof def.zones)[number]; nx: number; ny: number; offset: number };
+    const clusters: Pin[][] = [];
+    def.zones.forEach((zone) => {
+      const [rawX, rawY] = toMapNum(zone.center[0], zone.center[1]);
+      const nx = Math.max(8, Math.min(92, rawX));
+      const ny = Math.max(6, Math.min(94, rawY));
+      const match = clusters.find((c) => Math.abs(c[0].nx - nx) < 8 && Math.abs(c[0].ny - ny) < 5);
+      if (match) match.push({ zone, nx, ny, offset: 0 });
+      else clusters.push([{ zone, nx, ny, offset: 0 }]);
     });
-  });
+    clusters.forEach((members) => {
+      members.forEach((m, idx) => {
+        m.offset = (idx - (members.length - 1) / 2) * 16;
+      });
+    });
+    return clusters.flat();
+  })();
 
   const visitedInScene = def.zones.filter((z) => visited.includes(z.id)).length;
   // facing = atan2(dx, dz) (model forward +z) → compass clockwise from north(-z)
@@ -451,8 +460,7 @@ export function MapPanel() {
             )}
           </svg>
 
-          {zoneGroups.flat().map(({ zone, offset }) => {
-            const [left, top] = toMap(zone.center[0], zone.center[1]);
+          {zonePins.map(({ zone, nx, ny, offset }) => {
             const fl = zone.label.match(MAP_FLOOR_RX);
             const name = zone.label.replace(MAP_FLOOR_RX, '');
             const isCurrent = zone.id === currentZone;
@@ -463,7 +471,7 @@ export function MapPanel() {
                 key={zone.id}
                 type="button"
                 className={`node ${visited.includes(zone.id) ? '' : 'unvisited'} ${isCurrent ? 'current' : ''} ${isTarget ? 'target' : ''} ${isSelected ? 'selected' : ''}`}
-                style={{ left, top, transform: `translate(-50%, calc(-50% + ${offset}px))` }}
+                style={{ left: `${nx}%`, top: `${ny}%`, transform: `translate(-50%, calc(-50% + ${offset}px))` }}
                 onClick={() => { audio.click(); setSelectedZoneId(zone.id); }}
                 title={`Pilih zona ${zone.label}`}
               >

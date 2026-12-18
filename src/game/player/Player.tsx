@@ -126,8 +126,14 @@ export function Player() {
         rb.setLinvel({ x: 0, y: Math.min(lv.y, 0) * 0.5, z: 0 }, true);
       }
       syncFrom(t.x, t.y, t.z, 0, 0);
+      playerAnim.current.sit = Boolean(playerPos.sit);
       updateAnim(dt, 0, false);
       return;
+    }
+
+    if (playerPos.sit || playerAnim.current.sit) {
+      playerPos.sit = false;
+      playerAnim.current.sit = false;
     }
 
     // Out-of-combat HP recovery: leaving combat for 15s continuously restores HP to full.

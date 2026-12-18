@@ -51,6 +51,7 @@ export function applyPlayerStaging(nodeId: string): boolean {
   // setPos → Player.tsx men teleport rigid body (delta > 1 m) via effect
   // existing — tidak ada sistem paralel untuk posisi player.
   usePlayer.getState().setPos(x, z);
+  playerPos.sit = Boolean(st.sit);
   if (st.face) {
     playerPos.facing = Math.atan2(st.face[0] - x, st.face[1] - z);
   }

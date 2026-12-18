@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGame } from '../../stores/gameStore';
 import { useStory } from '../../stores/storyStore';
+import { useDialogue } from '../../stores/dialogueStore';
 import { useSettings } from '../../stores/settingsStore';
 import { playerPos, npcPositions, crowdPositions, actorPositions } from '../runtime';
 import { mobile } from '../mobile';
@@ -133,7 +134,6 @@ const CLASSROOM_SEATS: { pos: [number, number]; color: string; female: boolean }
   { pos: [-3.88, 6.3], color: '#5b6b7a', female: false },
   { pos: [-9.48, 8.8], color: '#6b7280', female: true },
   { pos: [-6.68, 8.8], color: '#52606d', female: false },
-  { pos: [-3.88, 8.8], color: '#4b5563', female: true },
   { pos: [-9.48, 11.3], color: '#64748b', female: false },
   { pos: [-6.68, 11.3], color: '#475569', female: true },
 ];
@@ -152,11 +152,11 @@ function SeatedClassmate({ pos, color, female, idx = 0 }: { pos: [number, number
   );
 }
 
-function ClassroomCrowd({ lowSpec }: { lowSpec: boolean }) {
+function ClassroomCrowd({ lowSpec, forceVisible = false }: { lowSpec: boolean; forceVisible?: boolean }) {
   const minutes = useGame((s) => s.clock.minutes);
   const mode = useGame((s) => s.mode);
   const period = periodFor(minutes).id;
-  const inClass = mode === 'EXAM' || period === 'class' || period === 'class2' || period === 'class3';
+  const inClass = forceVisible || mode === 'EXAM' || period === 'class' || period === 'class2' || period === 'class3';
   if (!inClass) return null;
   const seats = lowSpec ? CLASSROOM_SEATS.filter((_, i) => i % 2 === 0) : CLASSROOM_SEATS;
   return (
@@ -175,6 +175,8 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
   // chapter >= 4` (Aris mengundurkan diri di akhir bab 3 rute netral).
   const route = useStory((s) => s.route);
   const chapter = useStory((s) => s.chapter);
+  const activeNodeId = useDialogue((s) => s.nodeId);
+  const keepClassCrowd = activeNodeId === 'n1_1' || activeNodeId === 'ch4_bad_2';
   const nodes = useMemo(
     () =>
       NPCS.filter((def) => {
@@ -207,9 +209,9 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
           <ScheduledNpc id={def.id} />
         </Suspense>
       ))}
-      {!hideMain && (
+      {(!hideMain || keepClassCrowd) && (
         <Suspense fallback={null}>
-          <ClassroomCrowd lowSpec={isLowSpec} />
+          <ClassroomCrowd lowSpec={isLowSpec} forceVisible={keepClassCrowd} />
         </Suspense>
       )}
       {ambient.map((s, i) => (

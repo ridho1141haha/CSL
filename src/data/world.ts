@@ -195,7 +195,7 @@ export const CAMERA_POSES: Record<string, CameraPose> = {
   stairs_away: { pos: [2.4, 1.65, -0.4], look: [6.4, 1.2, 2.2] },
   // ---- rute netral: montage interior ----
   classroom_view: { pos: [-2.5, 2.1, 13.6], look: [-9.8, 1.15, 9.4] },
-  classroom_close: { pos: [-6.6, 1.45, 12.9], look: [-4.0, 1.2, 11.3] },
+  classroom_close: { pos: [-6.8, 1.55, 10.1], look: [-4.0, 1.05, 10.05] },
   classroom_budi: { pos: [-8.4, 1.6, 12.6], look: [-12.2, 1.45, 11.4] },
   classroom_window: { pos: [-12.2, 1.55, 6.4], look: [-15.82, 1.5, 8.0] },
   // v0.8.0: the Siti confrontation now frames the real library interior

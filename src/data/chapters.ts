@@ -327,6 +327,10 @@ const classMates: StorySpot[] = [
   { pos: [-9.48, 11.3], face: [-14.5, 11.3], sit: true },
   { pos: [-6.68, 11.3], face: [-14.5, 11.3], sit: true },
 ];
+// Bangku murid selain bangku Ren (-3.95, 8.8) dan bangku Aris (-4.0, 11.3)
+const classMatesNoRen: StorySpot[] = classMates.filter(
+  (m) => !(m.pos[0] === -3.88 && m.pos[1] === 8.8),
+);
 const whisperers: StorySpot[] = [
   { pos: [24.65, 5.0], face: [26.2, 4.4] },
   { pos: [25.5, 4.15], face: [24.6, 4.9] },
@@ -488,7 +492,7 @@ const gradFollowers: StorySpot[] = [
 // n4 lama). Budi & Aris saling menghadap; Ren distage via REN_STAGING.
 const LIB_ARIS: StorySpot = { pos: [30.0, 20.0], face: [32.5, 20.0] };
 const BUDI_CLASS: StorySpot = { pos: [-14.3, 9.0], face: [-8, 9] };
-const ARIS_CLASS: StorySpot = { pos: [-4.0, 11.3], face: [-12.2, 11.6] };
+const ARIS_CLASS: StorySpot = { pos: [-4.0, 11.3], face: [-12.2, 11.6], sit: true };
 // v0.15.0 — rombongan secret battle (doc: 6-8 anggota; stage 4 — sisanya
 // lewat narasi supaya draw call tetap dijaga)
 const secretCrowd: StorySpot[] = [
@@ -562,7 +566,7 @@ export const SCENE_ACTORS: Record<string, OpeningCast> = {
   ch4_bad_after: { bimo: WAREHOUSE_BIMO },
   ch4_bad_after_2: { bimo: WAREHOUSE_BIMO },
   // GARIS MERAH — montase bad: Aris menjauh (kelas)
-  ch4_bad_3: { aris: { pos: [-4.0, 11.3], face: [-9, 8.6] } },
+  ch4_bad_3: { aris: { pos: [-4.0, 11.3], face: [-14.5, 11.3], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
   // GARIS MERAH — kelulusan bad: pengikut geng baru
   ch4_bad_grad_1: { followers: gradFollowers },
   ch4_bad_grad_2: { followers: gradFollowers },
@@ -590,14 +594,14 @@ export const SCENE_ACTORS: Record<string, OpeningCast> = {
   ch4_good_grad_3: { aris: gradAris, siti: gradSiti },
   ch4_good_grad_4: { aris: gradAris, siti: gradSiti },
   ch4_good_grad_5: { aris: gradAris, siti: gradSiti },
-  // Rute netral — montage
+  // Rute netral — montage (Ren & Aris duduk di 2 bangku bersebelahan + kelas terisi)
   n1_1: {},
-  n1_2: { aris: { pos: [-4.0, 11.3], face: [-9, 8.6] } },
-  n1_3: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4] } },
-  n1_4: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4] } },
-  n1_5: { aris: { pos: [-4.0, 11.3], face: [-3.9, 12.4] } },
-  n1_6: { aris: { pos: [-4.0, 11.3], face: [-9, 8.6] } },
-  n1_7: { aris: { pos: [-4.0, 11.3], face: [-9, 8.6] } },
+  n1_2: { aris: { pos: [-4.0, 11.3], face: [-14.5, 11.3], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
+  n1_3: { aris: { pos: [-4.0, 11.3], face: [-3.95, 8.8], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
+  n1_4: { aris: { pos: [-4.0, 11.3], face: [-3.95, 8.8], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
+  n1_5: { aris: { pos: [-4.0, 11.3], face: [-3.95, 8.8], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
+  n1_6: { aris: { pos: [-4.0, 11.3], face: [-14.5, 11.3], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
+  n1_7: { aris: { pos: [-4.0, 11.3], face: [-14.5, 11.3], sit: true }, budi: BUDI_CLASS, followers: classMatesNoRen },
   n2_1: { siti: LIB_SITI },
   n2_2: { siti: LIB_SITI },
   n2_3: { siti: LIB_SITI },
@@ -610,11 +614,11 @@ export const SCENE_ACTORS: Record<string, OpeningCast> = {
   n2_7b: { siti: LIB_SITI },
   n2_8b: { siti: LIB_SITI },
   // v0.15.0: n3 = surat pengunduran diri (Pak Budi, kelas); n4 = pengabaian
-  // Bimo (koridor — spot lama n3 pindah ke sini); n5 = kelas tanpa aktor.
-  n3_1: { budi: BUDI_CLASS },
-  n3_2: { budi: BUDI_CLASS },
-  n3_3: { budi: BUDI_CLASS },
-  n3_4: { budi: BUDI_CLASS },
+  // Bimo (koridor — spot lama n3 pindah ke sini); n5 = bulan-bulan sunyi (kelas).
+  n3_1: { budi: BUDI_CLASS, followers: classMatesNoRen },
+  n3_2: { budi: BUDI_CLASS, followers: classMatesNoRen },
+  n3_3: { budi: BUDI_CLASS, followers: classMatesNoRen },
+  n3_4: { budi: BUDI_CLASS, followers: classMatesNoRen },
   n4_1: {
     bimo: { pos: [-4.0, 17.0], face: [-9, 17.4] },
     followers: [{ pos: [-5.4, 17.7], face: [-9, 17.4] }],
@@ -639,8 +643,8 @@ export const SCENE_ACTORS: Record<string, OpeningCast> = {
     bimo: { pos: [-4.0, 17.0], face: [-9, 17.4] },
     followers: [{ pos: [-5.4, 17.7], face: [-9, 17.4] }],
   },
-  n5_1: {},
-  n5_2: {},
+  n5_1: { budi: BUDI_CLASS, followers: classMatesNoRen },
+  n5_2: { budi: BUDI_CLASS, followers: classMatesNoRen },
   // Graduasi — gerbang utama (v0.15.0: konfrontasi Siti + SECRET CHOICE POINT)
   ch4_neu_grad_1: {},
   ch4_neu_grad_2: {},
@@ -771,6 +775,8 @@ export type PlayerStaging = {
   face?: [number, number];
   /** wajib untuk node di scene non-kampus (koordinat lokal scene) */
   scene?: SceneId;
+  /** true untuk adegan duduk di bangku kelas */
+  sit?: boolean;
 };
 
 const WATCH_STAIRS: [number, number] = [5.9, 0.7]; // timur shaft, selatan geng
@@ -784,7 +790,7 @@ const GATE_SOLO: [number, number] = [7.0, 42.8];
 const GATE_SOLO_FACE: [number, number] = [7.0, 44.6];
 const PARK_REN: [number, number] = [30.4, 30.6];
 const PARK_FACE: [number, number] = [34.0, 33.4];
-const CLASS_REN: [number, number] = [-3.4, 11.2];
+const CLASS_REN: [number, number] = [-3.95, 8.8];
 
 export const REN_STAGING: Record<string, PlayerStaging> = {
   // ---- BAB 2: Kesalahan Kecil Aris (jalur timur tangga) ----
@@ -836,8 +842,8 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   ch3_fc4b2: ROOFTOP_REN,
   // ---- RUTE BAD: montase eksekutor + gudang ----
   ch4_bad_1: { pos: [-4.0, 17.0], face: [-1.5, 16.8] },
-  ch4_bad_2: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  ch4_bad_3: { pos: CLASS_REN, face: [-4.0, 11.3] },
+  ch4_bad_2: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  ch4_bad_3: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
   ch4_bad_warehouse: WAREHOUSE_REN,
   ch4_bad_after: WAREHOUSE_REN,
   ch4_bad_after_2: { pos: [-14.4, 8.0], face: [-16.0, 8.0] },
@@ -910,20 +916,20 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   ch1_lib_4: { pos: [32.0, 20.0], face: [30.0, 20.0] },
   ch1_lib_5: { pos: [32.0, 20.0], face: [30.0, 20.0] },
   ch1_lib_6: { pos: [32.0, 20.0], face: [30.0, 20.0] },
-  ch1_pts_1: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  ch1_pts_exam: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  ch1_pts_2: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  ch1_pts_3: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  ch1_pts_4: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  ch1_pts_5: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  // ---- RUTE NETRAL: montase "Dinding Dingin" ----
-  n1_1: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n1_2: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n1_3: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n1_4: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n1_5: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n1_6: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n1_7: { pos: CLASS_REN, face: [-4.0, 11.3] },
+  ch1_pts_1: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
+  ch1_pts_exam: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
+  ch1_pts_2: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
+  ch1_pts_3: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
+  ch1_pts_4: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  ch1_pts_5: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  // ---- RUTE NETRAL: montase "Dinding Dingin" (Ren & Aris di 2 bangku bersebelahan) ----
+  n1_1: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n1_2: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n1_3: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n1_4: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n1_5: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n1_6: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n1_7: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
   // v0.14.0 FIX: konfrontasi Siti kini BENAR-BENAR di interior perpustakaan
   // (kamera library_* sudah dipotong ke sana sejak v0.8.0, tapi aktor Siti
   // masih memakai spot hall — sekarang sinkron + Ren distage).
@@ -939,16 +945,16 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   n2_7b: { pos: [32.0, 20.0], face: [30.0, 20.0] },
   n2_8b: { pos: [32.0, 20.0], face: [30.0, 20.0] },
   // v0.15.0: n3 = surat (kelas/Budi), n4 = Bimo (koridor), n5 = kelas
-  n3_1: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  n3_2: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  n3_3: { pos: CLASS_REN, face: [-12.2, 11.6] },
-  n3_4: { pos: CLASS_REN, face: [-12.2, 11.6] },
+  n3_1: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
+  n3_2: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
+  n3_3: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n3_4: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
   n4_1: { pos: [-2.9, 16.6], face: [-4.0, 17.0] },
   n4_2: { pos: [-2.9, 16.6], face: [-4.0, 17.0] },
   n4_3: { pos: [-2.9, 16.6], face: [-4.0, 17.0] },
   n4_4: { pos: [-2.9, 16.6], face: [-4.0, 17.0] },
   n4_5: { pos: [-2.9, 16.6], face: [-4.0, 17.0] },
   n4_6: { pos: [-2.9, 16.6], face: [-4.0, 17.0] },
-  n5_1: { pos: CLASS_REN, face: [-4.0, 11.3] },
-  n5_2: { pos: CLASS_REN, face: [-4.0, 11.3] },
+  n5_1: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
+  n5_2: { pos: CLASS_REN, face: [-4.0, 11.3], sit: true },
 };

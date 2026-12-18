@@ -3,7 +3,7 @@
 
 import { mobile } from './mobile';
 
-export const playerPos = { x: 7, y: 1, z: 29, vx: 0, vz: 0, speed: 0, grounded: true, facing: Math.PI };
+export const playerPos = { x: 7, y: 1, z: 29, vx: 0, vz: 0, speed: 0, grounded: true, facing: Math.PI, sit: false };
 
 // v0.9.0: desktop-class devices build the world during boot/menu so the
 // loading screen covers real engine work and "MULAI" lands in a ready scene.

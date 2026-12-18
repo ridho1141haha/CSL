@@ -902,10 +902,10 @@ body.in-combat .notifications { top: 134px; }
 }
 .map-grid .node {
   position: absolute; transform: translate(-50%, -50%);
-  font-size: 8.5px; letter-spacing: 0.14em; color: var(--cyan);
-  background: #0d0f14e0; border: 1px solid #38bdf844;
-  padding: 3px 7px; white-space: nowrap; font-family: var(--mono);
-  text-transform: uppercase;
+  font-size: 7.5px; letter-spacing: 0.08em; color: var(--cyan);
+  background: rgba(11, 14, 20, 0.86); border: 1px solid #38bdf855;
+  padding: 2px 5px; white-space: nowrap; font-family: var(--mono);
+  text-transform: uppercase; border-radius: 2px;
 }
 .map-grid .node.unvisited { color: #4b5058; border-color: #23262e; }
 .map-player {
