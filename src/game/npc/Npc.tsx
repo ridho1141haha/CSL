@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGame } from '../../stores/gameStore';
@@ -203,11 +203,19 @@ export function Npcs({ hideMain = false }: { hideMain?: boolean }) {
   return (
     <>
       {!hideMain && nodes.map(({ def }) => (
-        <ScheduledNpc key={def.id} id={def.id} />
+        <Suspense key={def.id} fallback={null}>
+          <ScheduledNpc id={def.id} />
+        </Suspense>
       ))}
-      {!hideMain && <ClassroomCrowd lowSpec={isLowSpec} />}
+      {!hideMain && (
+        <Suspense fallback={null}>
+          <ClassroomCrowd lowSpec={isLowSpec} />
+        </Suspense>
+      )}
       {ambient.map((s, i) => (
-        <Student key={i} home={s.pos} wander={s.wander} color={s.color} seed={i + 1} outfitTint={s.outfitTint} />
+        <Suspense key={i} fallback={null}>
+          <Student home={s.pos} wander={s.wander} color={s.color} seed={i + 1} outfitTint={s.outfitTint} />
+        </Suspense>
       ))}
     </>
   );
@@ -343,7 +351,9 @@ export function StoryActors({ placements }: { placements: StoryPlacement[] }) {
   return (
     <>
       {placements.map((p, i) => (
-        <StoryActor key={`${p.id}-${i}`} {...p} />
+        <Suspense key={`${p.id}-${i}`} fallback={null}>
+          <StoryActor {...p} />
+        </Suspense>
       ))}
     </>
   );

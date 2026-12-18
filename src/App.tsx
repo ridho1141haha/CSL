@@ -335,13 +335,21 @@ export default function App() {
           {worldMounted && <WorldReadyProbe />}
           {phase === 'play' && (
             <>
-              <Player />
-              {scene === 'campus' && <Npcs hideMain={mode === 'CINEMATIC'} />}
+              <Suspense fallback={null}><Player /></Suspense>
+              {scene === 'campus' && (
+                <Suspense fallback={null}>
+                  <Npcs hideMain={mode === 'CINEMATIC'} />
+                </Suspense>
+              )}
               {scene === 'campus' && <StoryPropFX />}
               <StoryDirector />
               <InputJanitor />
-              {mode === 'COMBAT' && <CombatScene />}
-              {mode === 'CINEMATIC' && <CinematicActors />}
+              {mode === 'COMBAT' && (
+                <Suspense fallback={null}><CombatScene /></Suspense>
+              )}
+              {mode === 'CINEMATIC' && (
+                <Suspense fallback={null}><CinematicActors /></Suspense>
+              )}
               <StoryPlayerStaging />
               <FPViewModel />
             </>
@@ -355,7 +363,7 @@ export default function App() {
 
       {phase === 'boot' && <LoadingScreen />}
       {phase === 'boot' && <BootGate onReady={boot} />}
-      {sceneLoading && <SceneLoadingOverlay />}
+      {phase === 'play' && <SceneLoadingOverlay sceneLoading={sceneLoading} />}
       {fade !== 'none' && <div className={`fade-overlay fade-${fade}`} />}
       <TouchControls />
       <DiagnosticsChip />
@@ -675,16 +683,64 @@ class SceneErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
   }
 }
 
-// Dark overlay shown while a scene transition (requestScene) is in flight.
-function SceneLoadingOverlay() {
+// Dark loading overlay shown while a scene transition (requestScene) is in flight
+// OR while 3D models/assets are actively streaming during gameplay/chapter changes.
+// Tracks real @react-three/drei useProgress() with a failsafe timeout so it never hangs.
+function SceneLoadingOverlay({ sceneLoading }: { sceneLoading: boolean }) {
   const scene = useGame((s) => s.scene);
-  const label = SCENES[scene]?.label ?? '';
+  const { active, progress } = useProgress();
+  const [visible, setVisible] = useState(sceneLoading);
+  const failsafeRef = useRef<number | null>(null);
+  const settleRef = useRef<number | null>(null);
+
+  const busy = sceneLoading || (active && progress < 100);
+
+  useEffect(() => {
+    if (settleRef.current) {
+      window.clearTimeout(settleRef.current);
+      settleRef.current = null;
+    }
+    if (busy) {
+      setVisible(true);
+      if (!failsafeRef.current) {
+        failsafeRef.current = window.setTimeout(() => {
+          failsafeRef.current = null;
+          setVisible(false);
+        }, 8500);
+      }
+    } else {
+      if (failsafeRef.current) {
+        window.clearTimeout(failsafeRef.current);
+        failsafeRef.current = null;
+      }
+      settleRef.current = window.setTimeout(() => {
+        settleRef.current = null;
+        setVisible(false);
+      }, 180);
+    }
+    return () => {
+      if (settleRef.current) window.clearTimeout(settleRef.current);
+    };
+  }, [busy]);
+
+  useEffect(() => () => {
+    if (failsafeRef.current) window.clearTimeout(failsafeRef.current);
+    if (settleRef.current) window.clearTimeout(settleRef.current);
+  }, []);
+
+  if (!visible) return null;
+  const label = SCENES[scene]?.label ?? 'Kampus SMA Yuson';
+  const pct = Math.min(100, Math.max(0, Math.round(active ? progress : 100)));
   return (
     <div className="scene-loading">
       <div className="sl-inner">
         <div className="sl-spinner" />
-        <strong>Berpindah lokasi…</strong>
+        <strong>{sceneLoading ? 'Berpindah lokasi…' : 'Memuat aset 3D…'}</strong>
         <span>{label}</span>
+        <div className="sl-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="sl-fill" style={{ width: `${Math.max(8, pct)}%` }} />
+        </div>
+        <span className="sl-pct">{pct}%</span>
       </div>
     </div>
   );

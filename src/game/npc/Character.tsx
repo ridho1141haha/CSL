@@ -904,11 +904,22 @@ export function Figure(props: Props) {
   );
 }
 
-// v0.20.1 mobile memory optimization: always preload the tiny shared animations
-// pack (746 KB), and only preload the opening pair on high-tier desktops.
-// Other character models stream on-demand via Suspense to avoid a 60 MB mobile boot spike.
+// Preload shared animations pack and core character models so pressing Play or
+// switching chapters never triggers mid-scene Suspense stalls on desktop.
 useGLTF.preload(ANIM_GLB_PATH);
 if (!mobile.lowSpec) {
   useGLTF.preload(CHAR_GLB_PATHS.ren);
   useGLTF.preload(CHAR_GLB_PATHS.aris);
+  // Stagger secondary character preloads right after initial boot frame so the
+  // main menu stays responsive while caching models before Play / chapter switches.
+  if (typeof window !== 'undefined') {
+    const secondary: CharModelId[] = [
+      'bimo', 'siti', 'budi',
+      'npc_male', 'npc_female', 'npc_male2', 'npc_female2',
+      'bully1', 'bully2',
+    ];
+    secondary.forEach((id, idx) => {
+      window.setTimeout(() => useGLTF.preload(CHAR_GLB_PATHS[id]), 400 + idx * 180);
+    });
+  }
 }
