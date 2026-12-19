@@ -203,6 +203,10 @@ export const CAMERA_POSES: Record<string, CameraPose> = {
   library_shelf: { pos: [25.8, 1.6, 20], look: [30, 1.3, 20] },
   library_close: { pos: [36.8, 1.5, 20], look: [30, 1.35, 20] },
   library_pull: { pos: [25.8, 2.2, 20], look: [33.5, 1.3, 20] },
+  // v0.18.1: kamera khusus adegan kerja kelompok Ren & Aris duduk di meja baca barat-utara ([25.3, 18.6])
+  library_study_wide: { pos: [26.8, 1.72, 20.35], look: [25.3, 1.05, 18.2] },
+  library_study_close: { pos: [25.3, 1.46, 20.25], look: [25.3, 1.05, 18.0] },
+  library_study_books: { pos: [23.85, 1.52, 19.9], look: [25.4, 1.05, 18.15] },
   hall_view: { pos: [4.6, 2.0, 27.4], look: [-3.4, 1.35, 23.4] },
   hall_close: { pos: [-0.2, 1.5, 25.4], look: [-3.0, 1.4, 23.5] },
   corridor_view: { pos: [2.2, 1.9, 20.2], look: [-4.2, 1.4, 17.2] },

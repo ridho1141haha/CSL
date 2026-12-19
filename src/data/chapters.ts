@@ -78,12 +78,12 @@ export const CAM_BY_NODE: Record<string, string> = {
   o4_14: 'fp_bimo_close',
   o5_1: 'fp_bimo_close',
   // ---- v0.15.0: bonding arc (doc Ch3 perpustakaan + Ch4 PTS) ----
-  ch1_lib_1: 'library_wide',
-  ch1_lib_2: 'library_close',
-  ch1_lib_3: 'library_close',
-  ch1_lib_4: 'library_close',
-  ch1_lib_5: 'library_close',
-  ch1_lib_6: 'library_shelf',
+  ch1_lib_1: 'library_study_wide',
+  ch1_lib_2: 'library_study_close',
+  ch1_lib_3: 'library_study_close',
+  ch1_lib_4: 'library_study_books',
+  ch1_lib_5: 'library_study_close',
+  ch1_lib_6: 'library_study_wide',
   ch1_pts_1: 'classroom_view',
   // v0.18.0: jembatan "hari PTS" sebelum mini-game ujian — framing kelas sama
   // dengan hasil PTS (classroom_view).
@@ -487,10 +487,10 @@ const gradFollowers: StorySpot[] = [
   { pos: [6.2, 43.8], face: [7.0, 42.0] },
   { pos: [8.6, 43.2], face: [7.0, 42.0] },
 ];
-// v0.15.0 — bonding arc: Aris meja perpustakaan (memakai titik n2 Siti — spot
-// berdiri valid yang sudah di-frame kamera library_*) + kelas PTS (spot Budi
-// n4 lama). Budi & Aris saling menghadap; Ren distage via REN_STAGING.
-const LIB_ARIS: StorySpot = { pos: [30.0, 20.0], face: [32.5, 20.0] };
+// v0.18.1 — bonding arc: Aris & Ren duduk berdampingan di kursi meja baca
+// perpustakaan ([25.3, 18.6]) seperti kerja kelompok; kelas PTS memakai
+// classMatesNoRen agar kursi Ren (-3.95, 8.8) tidak tertimpa NPC lain.
+const LIB_ARIS: StorySpot = { pos: [24.75, 17.65], face: [25.75, 18.6], sit: true };
 const BUDI_CLASS: StorySpot = { pos: [-14.3, 9.0], face: [-8, 9] };
 const ARIS_CLASS: StorySpot = { pos: [-4.0, 11.3], face: [-12.2, 11.6], sit: true };
 // v0.15.0 — rombongan secret battle (doc: 6-8 anggota; stage 4 — sisanya
@@ -674,13 +674,13 @@ export const SCENE_ACTORS: Record<string, OpeningCast> = {
   ch1_lib_4: { aris: LIB_ARIS },
   ch1_lib_5: { aris: LIB_ARIS },
   ch1_lib_6: { aris: LIB_ARIS },
-  ch1_pts_1: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
+  ch1_pts_1: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMatesNoRen },
   // v0.18.0: intro hari PTS — kelas sama, Pak Budi membagikan lembar soal
-  ch1_pts_exam: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
-  ch1_pts_2: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
-  ch1_pts_3: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
-  ch1_pts_4: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
-  ch1_pts_5: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMates },
+  ch1_pts_exam: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMatesNoRen },
+  ch1_pts_2: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMatesNoRen },
+  ch1_pts_3: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMatesNoRen },
+  ch1_pts_4: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMatesNoRen },
+  ch1_pts_5: { budi: BUDI_CLASS, aris: ARIS_CLASS, followers: classMatesNoRen },
 };
 
 // ---------------------------------------------------------------------------
@@ -910,12 +910,12 @@ export const REN_STAGING: Record<string, PlayerStaging> = {
   // kamera stairs_wide memframing titik ini
   ch2_close: { pos: [4.8, 1.6], face: [6.6, 2.0] },
   // ---- v0.15.0: bonding arc (doc Ch3 perpustakaan + Ch4 PTS) ----
-  ch1_lib_1: { pos: [32.0, 20.0], face: [30.0, 20.0] },
-  ch1_lib_2: { pos: [32.0, 20.0], face: [30.0, 20.0] },
-  ch1_lib_3: { pos: [32.0, 20.0], face: [30.0, 20.0] },
-  ch1_lib_4: { pos: [32.0, 20.0], face: [30.0, 20.0] },
-  ch1_lib_5: { pos: [32.0, 20.0], face: [30.0, 20.0] },
-  ch1_lib_6: { pos: [32.0, 20.0], face: [30.0, 20.0] },
+  ch1_lib_1: { pos: [25.85, 17.65], face: [24.75, 18.6], sit: true },
+  ch1_lib_2: { pos: [25.85, 17.65], face: [24.75, 18.6], sit: true },
+  ch1_lib_3: { pos: [25.85, 17.65], face: [24.75, 18.6], sit: true },
+  ch1_lib_4: { pos: [25.85, 17.65], face: [24.75, 18.6], sit: true },
+  ch1_lib_5: { pos: [25.85, 17.65], face: [24.75, 18.6], sit: true },
+  ch1_lib_6: { pos: [25.85, 17.65], face: [24.75, 18.6], sit: true },
   ch1_pts_1: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
   ch1_pts_exam: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },
   ch1_pts_2: { pos: CLASS_REN, face: [-12.2, 8.8], sit: true },

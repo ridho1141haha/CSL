@@ -730,6 +730,79 @@ function ClassroomWindowGlass() {
   );
 }
 
+function LibraryStudyChairsAndBooks() {
+  // Kursi baca di sekitar 3 meja baca perpustakaan GLB ([25.3, 18.6], [25.3, 21.4], [37.0, 21.0])
+  // plus buku catatan terbuka di meja [25.3, 18.6] untuk adegan kerja kelompok Ren & Aris.
+  const chairs: { x: number; z: number; rotY: number }[] = [
+    // Meja baca barat-utara ([25.3, 18.6]) — kursi Aris [24.75, 17.65] & Ren [25.85, 17.65]
+    { x: 24.75, z: 17.65, rotY: 0 },
+    { x: 25.85, z: 17.65, rotY: 0 },
+    { x: 24.75, z: 19.55, rotY: Math.PI },
+    { x: 25.85, z: 19.55, rotY: Math.PI },
+    // Meja baca barat-selatan ([25.3, 21.4])
+    { x: 24.75, z: 20.45, rotY: 0 },
+    { x: 25.85, z: 20.45, rotY: 0 },
+    { x: 24.75, z: 22.35, rotY: Math.PI },
+    { x: 25.85, z: 22.35, rotY: Math.PI },
+    // Meja baca timur ([37.0, 21.0])
+    { x: 36.05, z: 20.45, rotY: Math.PI / 2 },
+    { x: 36.05, z: 21.55, rotY: Math.PI / 2 },
+  ];
+  return (
+    <group>
+      {chairs.map((c, i) => (
+        <group key={`lib-ch-${i}`} position={[c.x, 0, c.z]} rotation={[0, c.rotY, 0]}>
+          {/* Dudukan kursi */}
+          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.44, 0.05, 0.42]} />
+            <meshStandardMaterial color="#d8a878" roughness={0.75} />
+          </mesh>
+          {/* Sandaran belakang (di sisi -z lokal agar karakter menghadap +z ke meja) */}
+          <mesh position={[0, 0.72, -0.19]} castShadow>
+            <boxGeometry args={[0.42, 0.34, 0.045]} />
+            <meshStandardMaterial color="#c99666" roughness={0.78} />
+          </mesh>
+          {/* 4 kaki kursi besi */}
+          {[
+            [-0.18, -0.17],
+            [0.18, -0.17],
+            [-0.18, 0.17],
+            [0.18, 0.17],
+          ].map(([lx, lz], j) => (
+            <mesh key={j} position={[lx, 0.22, lz]}>
+              <boxGeometry args={[0.035, 0.44, 0.035]} />
+              <meshStandardMaterial color="#475569" roughness={0.5} metalness={0.55} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* Buku terbuka & catatan kerja kelompok di atas meja [25.3, 18.6] (top y = 0.79) */}
+      <group position={[25.3, 0.805, 18.42]}>
+        <mesh position={[-0.45, 0, 0.04]} rotation={[0, 0.14, 0]} castShadow>
+          <boxGeometry args={[0.38, 0.025, 0.27]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.9} />
+        </mesh>
+        <mesh position={[-0.45, -0.008, 0.04]} rotation={[0, 0.14, 0]}>
+          <boxGeometry args={[0.4, 0.014, 0.29]} />
+          <meshStandardMaterial color="#2563eb" roughness={0.8} />
+        </mesh>
+        <mesh position={[0.42, 0, -0.02]} rotation={[0, -0.18, 0]} castShadow>
+          <boxGeometry args={[0.36, 0.025, 0.26]} />
+          <meshStandardMaterial color="#fefce8" roughness={0.9} />
+        </mesh>
+        <mesh position={[0.42, -0.008, -0.02]} rotation={[0, -0.18, 0]}>
+          <boxGeometry args={[0.38, 0.014, 0.28]} />
+          <meshStandardMaterial color="#8b1e24" roughness={0.8} />
+        </mesh>
+        <mesh position={[0.02, 0.018, 0.16]} rotation={[0, 0.05, 0]} castShadow>
+          <boxGeometry args={[0.28, 0.045, 0.2]} />
+          <meshStandardMaterial color="#0f766e" roughness={0.75} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export function CampusWorld() {
   const meshGroupRef = useRef<THREE.Group>(null);
   const { scene } = useGLTF(CAMPUS_GLB_PATH);
@@ -779,6 +852,7 @@ export function CampusWorld() {
       </group>
       <OpeningGateRustAndMurals />
       <ClassroomWindowGlass />
+      <LibraryStudyChairsAndBooks />
       <CampusPhysicsAndSigns />
     </group>
   );
